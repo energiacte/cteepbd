@@ -1016,3 +1016,162 @@ fn cte_ACS_gn_wf_undefined() {
 
     assert_eq!(bal.err(), Some(EpbdError::MissingFactor("'GASNATURAL, RED, SUMINISTRO, A'".into())));
 }
+
+// Tests para la ponderación de la energía exportada según su origen (9.6.6.2.4)
+
+/// Factor de paso con valores distintos para los orígenes INSITU y COGENERACION,
+/// de modo que un error en los pesos del promedio se nota en el resultado
+const TESTFPW: &str = "vector, fuente, uso, step, ren, nren, co2
+ELECTRICIDAD, RED, SUMINISTRO, A, 0.5, 2.0, 0.42
+ELECTRICIDAD, INSITU, SUMINISTRO, A, 1.0, 0.0, 0.0
+ELECTRICIDAD, INSITU, A_RED, A, 1.0, 0.0, 0.0
+ELECTRICIDAD, INSITU, A_RED, B, 0.5, 2.0, 0.42
+ELECTRICIDAD, INSITU, A_NEPB, A, 1.0, 0.0, 0.0
+ELECTRICIDAD, INSITU, A_NEPB, B, 0.5, 2.0, 0.42
+ELECTRICIDAD, COGENERACION, SUMINISTRO, A, 0.0, 0.0, 0.0
+ELECTRICIDAD, COGENERACION, A_RED, A, 0.0, 2.5, 0.82
+ELECTRICIDAD, COGENERACION, A_RED, B, 0.5, 2.0, 0.42
+ELECTRICIDAD, COGENERACION, A_NEPB, A, 0.0, 2.5, 0.82
+ELECTRICIDAD, COGENERACION, A_NEPB, B, 0.5, 2.0, 0.42
+";
+
+/// Ponderación de la energía exportada cuando hay varios orígenes que exportan (9.6.6.2.4, eq. 8)
+///
+/// Consumo EPB 100, producción in situ 80 y cogeneración 80, de modo que se exportan 60 kWh
+/// (30 de cada origen, ya que el reparto sin prioridades es proporcional a la producción).
+///
+/// Los factores de paso de la energía exportada a la red en el paso A son:
+///
+///   - INSITU:       ren 1.0, nren 0.0,  co2 0.0
+///   - COGENERACION: ren 0.0, nren 2.5,  co2 0.82
+///
+/// Al exportar ambas fuentes la misma cantidad, la energía exportada ponderada del paso A debe ser
+/// la media de ambos factores multiplicada por la energía exportada:
+///
+/// `60 * 0.5 * (1.0, 0.0, 0.0) + 60 * 0.5 * (0.0, 2.5, 0.82) = (30.0, 75.0, 24.6)`
+#[test]
+fn cte_weighting_exported_energy_by_origin() {
+    let comps = "ELECTRICIDAD,CONSUMO,EPB,NDEF,100
+ELECTRICIDAD,PRODUCCION,INSITU,NDEF,80
+ELECTRICIDAD,PRODUCCION,COGENERACION,NDEF,80"
+        .parse::<Components>()
+        .unwrap()
+        .normalize();
+    let FP: Factors = TESTFPW.parse().unwrap();
+    let bal = energy_performance(&comps, &FP, TESTKEXP, 1.0).unwrap();
+    let el = &bal.balance_cr[&Carrier::ELECTRICIDAD];
+
+    // Energía exportada total y por origen
+    assert_eq!(el.exported_an, 60.0);
+    assert_eq!(el.exported_grid_an, 60.0);
+    assert_eq!(el.exported_nEPB_an, 0.0);
+    assert_eq!(el.exported_bygen_an[&CSubtype::INSITU], 30.0);
+    assert_eq!(el.exported_bygen_an[&CSubtype::COGENERACION], 30.0);
+
+    // Paso A: energía exportada ponderada con los factores de cada origen promediados
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 30.0,
+            nren: 75.0,
+            co2: 24.6,
+        },
+        el.we_exported_an_A
+    ));
+
+    // Paso B: los recursos evitados a la red son (0.5, 2.0, 0.42) para ambos orígenes
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 0.0,
+            nren: 45.0,
+            co2: 0.6,
+        },
+        el.we_exported_an_AB
+    ));
+
+    // Con k_exp = 1 se aplica íntegramente el paso A+B (fórmula 20)
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 30.0,
+            nren: 120.0,
+            co2: 25.2,
+        },
+        el.we_exported_an
+    ));
+
+    // Balance global:
+    // - energía entregada ponderada (80 kWh in situ -> 80, 0, 0) menos exportada ponderada (30, 75, 24.6)
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 50.0,
+            nren: -75.0,
+            co2: -24.6,
+        },
+        bal.balance.A
+    ));
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 50.0,
+            nren: -120.0,
+            co2: -25.2,
+        },
+        bal.balance.B
+    ));
+}
+
+/// Con k_exp = 0 no se computa el efecto del paso B, pero el paso A debe seguir ponderando
+/// los factores de paso por la cuota de exportación de cada origen
+#[test]
+fn cte_weighting_exported_energy_by_origin_kexp_0() {
+    let comps = "ELECTRICIDAD,CONSUMO,EPB,NDEF,100
+ELECTRICIDAD,PRODUCCION,INSITU,NDEF,80
+ELECTRICIDAD,PRODUCCION,COGENERACION,NDEF,80"
+        .parse::<Components>()
+        .unwrap()
+        .normalize();
+    let FP: Factors = TESTFPW.parse().unwrap();
+    let bal = energy_performance(&comps, &FP, 0.0, 1.0).unwrap();
+    let el = &bal.balance_cr[&Carrier::ELECTRICIDAD];
+
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 30.0,
+            nren: 75.0,
+            co2: 24.6,
+        },
+        el.we_exported_an_A
+    ));
+    // Sin k_exp, la energía exportada ponderada es solo la del paso A
+    assert_eq!(el.we_exported_an, el.we_exported_an_A);
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 50.0,
+            nren: -75.0,
+            co2: -24.6,
+        },
+        bal.balance.B
+    ));
+}
+
+/// Un único origen exportador no se ve afectado por el reparto: su peso es 1.0 en cualquier caso
+#[test]
+fn cte_weighting_exported_energy_single_origin() {
+    let comps = "ELECTRICIDAD,CONSUMO,EPB,NDEF,100
+ELECTRICIDAD,PRODUCCION,INSITU,NDEF,140"
+        .parse::<Components>()
+        .unwrap()
+        .normalize();
+    let FP: Factors = TESTFPW.parse().unwrap();
+    let bal = energy_performance(&comps, &FP, TESTKEXP, 1.0).unwrap();
+    let el = &bal.balance_cr[&Carrier::ELECTRICIDAD];
+
+    assert_eq!(el.exported_an, 40.0);
+    // Todo lo exportado es de origen INSITU -> factor (1.0, 0.0, 0.0)
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 40.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        el.we_exported_an_A
+    ));
+}

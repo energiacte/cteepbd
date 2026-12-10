@@ -15,6 +15,12 @@ Este proyecto sigue, además, el [Versionado semántico](https://semver.org/spec
 
 ## Unreleased
 
+### Correcciones
+
+- Pondera los factores de paso de la energía exportada según la cuota de exportación de cada origen
+  respecto al total exportado (EN ISO 52000-1, 9.6.6.2.4, eq. 8) y no por la fracción
+  de la producción de cada origen que se exporta.
+
 ## [0.25.0] - 2026-06-19
 
 ### Novedades
