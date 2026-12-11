@@ -17,13 +17,30 @@ Este proyecto sigue, además, el [Versionado semántico](https://semver.org/spec
 
 ### Novedades
 
+- Nuevos factores de paso por defecto según la tabla 1 del Documento Reconocido de la Certificación energética de los edificios "Factores de conversión entre energía primaria, final y emisiones" publicado en noviembre de 2026 y con entrada en vigor en 21 de febrero de 2027 (`cte::CTE_LOCWF_2026` y `cte::CTE_USERWF`).
+
+  Los factores del documento reconocido del RITE de 20/07/2014 se conservan en `cte::CTE_LOCWF_RITE2014` y  `cte::CTE_USERWF_OLD`, y siguen siendo seleccionables en la CLI con `--fp_version RITE2014` (por defecto `--fp_version CEEE2026`).
+- Los factores de exportación de la electricidad cogenerada (`--cogen` / `--cogennepb`, y los metadatos `CTE_COGEN` / `CTE_COGENNEPB`) pasan a ser los de un sistema alimentado con gas natural según la tabla de noviembre de 2026 (ren 0, nren 1.10, CO2e 0.22) en lugar de los genéricos del RITE 2014 (ren 0, nren 2.5, CO2e 0.3). Los recursos usados (paso A) serán los del suministro del vector que alimenta el cogenerador.
 - Calcula la fracción renovable de los perímetros onsite y próximo (RER_onst y RER_nrb) y los
   muestra en la salida de texto plano. La electricidad entregada por generación in situ y de
   cogeneración se considera onsite, y los recursos renovables de la electricidad exportada se
   descuentan del perímetro próximo según el factor de exportación k_exp.
+- Nuevos indicadores en balances anuales en salida JSON :`used_nEPB_an`, `produced_used_EPus_an`, `produced_used_EPus_bygen_an`, `E_EPus_cr_an`, `we_onst`, `we_nrb`, `RER_onst` y `RER_nrb`.
+- Muestra `RER_onst` y `RER_nrb` en salida de consola.
+
+### Cambios
+
+- Los factores del paso B de la energía exportada (recursos evitados a la red) ya no se derivan de
+  los factores de la electricidad de la red sino que se definen explícitamente en la tabla de factores
+  de paso. Ambas tablas reglamentarias (`cte::CTE_LOCWF_RITE2014` y `cte::CTE_LOCWF_2026`) los
+  incluyen.
+  
+  Si se usa un archivo de factores propio con exportación y faltan estos factores, el cálculo falla con
+  `Factor de paso no encontrado` al ponderar la exportación.
 
 ### Correcciones
 
+- La compensación de energía ambiente se realiza en base al total consumido, y no por servicios.
 - Pondera los factores de paso de la energía exportada según la cuota de exportación de cada origen
   respecto al total exportado (EN ISO 52000-1, 9.6.6.2.4, eq. 8) y no por la fracción
   de la producción de cada origen que se exporta.
