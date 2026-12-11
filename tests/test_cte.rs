@@ -1302,3 +1302,41 @@ MEDIOAMBIENTE,PRODUCCION,INSITU,ACS,60"
         bal.balance.we_nrb
     ));
 }
+
+// Tests para la compensación de consumos de MEDIOAMBIENTE sin producción declarada
+
+/// La compensación de consumos de MEDIOAMBIENTE sin producción declarada se hace una sola vez
+/// para todos los servicios, no servicio a servicio
+///
+/// Con la compensación para todos los servicios la producción generada es
+/// solo la no cubierta por la declarada: 100 - 60 = 40.
+#[test]
+fn cte_env_compensation_aggregates_all_services() {
+    let comps = "ELECTRICIDAD,CONSUMO,EPB,NDEF,10
+MEDIOAMBIENTE,CONSUMO,EPB,ACS,40
+MEDIOAMBIENTE,CONSUMO,EPB,CAL,60
+MEDIOAMBIENTE,PRODUCCION,INSITU,ACS,60"
+        .parse::<Components>()
+        .unwrap();
+
+    // Una sola componente de producción de compensación, no una por servicio
+    let compensations: Vec<_> = comps
+        .cdata
+        .iter()
+        .filter(|c| c.comment.contains("Equilibrado de consumo sin producción declarada"))
+        .collect();
+    assert_eq!(compensations.len(), 1);
+
+    // La producción generada es el consumo total (100) menos la declarada (60)
+    let generated: f32 = compensations.iter().map(|c| c.values.iter().sum::<f32>()).sum();
+    assert_eq!(generated, 40.0);
+
+    // En el balance, la producción anual total de MEDIOAMBIENTE (declarada + generada)
+    // iguala al uso anual total del vector: sin compensación agregada habría producción de más
+    let FP: Factors = TESTFPJ.parse().unwrap();
+    let bal = energy_performance(&comps, &FP, TESTKEXP, 1.0).unwrap();
+    let ma = &bal.balance_cr[&Carrier::MEDIOAMBIENTE];
+    assert_eq!(ma.produced_an, 100.0);
+    assert_eq!(ma.used_EPB.iter().sum::<f32>(), 100.0);
+    assert_eq!(ma.produced_an, ma.used_EPB.iter().sum::<f32>());
+}

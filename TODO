@@ -29,6 +29,7 @@
     Have a look to the proposed value from the TR.
   - allow to assign produced energy to services (instead of generic imputation).
     This has an effect on the computation of the share of produced energy, which should proceed after discounting the produced energy to specific services.
+    - This should modify the automatic compensation of AMBIENT energy that now implies global production for all services
 
 - tests:
   - cte: check non matching computation modes in component metadata and weighting factors metadata

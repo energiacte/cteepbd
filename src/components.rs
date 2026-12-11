@@ -37,7 +37,6 @@ Hipótesis:
 - No se permite la producción de electricidad a usos concretos (se asume NDEF) (XXX: se podría eliminar)
 */
 
-use std::collections::HashSet;
 use std::fmt;
 use std::str;
 
@@ -255,8 +254,16 @@ impl Components {
     /// Asegura que la energía MEDIOAMBIENTE consumida está equilibrada por una producción in situ
     ///
     /// Completa el balance de las producciones in situ de energía procedente del medioambiente
-    /// cuando el consumo de esos vectores supera la producción. Es solamente una comodidad, para no
+    /// cuando el consumo de ese vector supera la producción. Es solamente una comodidad, para no
     /// tener que declarar las producciones de MEDIOAMBIENTE, solo los consumos.
+    /// La compensación se hace una sola vez, sin trasvases de producción entre servicios.
+    ///
+    /// Esto significa que:
+    /// 1) se calcula el consumo del vector en todos los servicios
+    /// 2) se calcula la producción declarada del vector
+    /// 3) se genera una producción que completa las cantidades no cubiertas por la producción definida
+    ///
+    /// La producción declarada que no se consuma no se trasvasa a otros servicios.
     fn compensate_env_use(&mut self) {
         // Localiza componentes de energía procedente del medioambiente
         let envcomps: Vec<_> = self
@@ -265,72 +272,64 @@ impl Components {
             .cloned()
             .filter(|c| c.carrier == Carrier::MEDIOAMBIENTE)
             .collect();
-        // Identifica servicios
-        let services: HashSet<_> = envcomps.iter().map(|c| c.service).collect();
+        if envcomps.is_empty() {
+            return;
+        };
 
-        // Asegura que la producción eléctrica no tiene un uso definido (es NDEF)
-
-        // Genera componentes de consumo no compensados con producción
-        let mut balancecomps: Vec<Component> = services
+        // Componentes de producción del vector
+        let produced: Vec<_> = envcomps
             .iter()
-            .map(|&service| {
-                // Componentes para el servicio
-                let ecomps = envcomps.iter().filter(|c| c.service == service);
-                // Componentes de consumo del servicio
-                let consumed: Vec<_> = ecomps
-                    .clone()
-                    .filter(|c| c.ctype == CType::CONSUMO)
-                    .collect();
-                // Si no hay consumo que compensar con producción retornamos None
-                if consumed.is_empty() {
-                    return None;
-                };
-                
-                // Consumos no compensados con producción
-                let mut unbalanced_values = veclistsum(
-                    &consumed
-                        .iter()
-                        .map(|&v| v.values.as_slice())
-                        .collect::<Vec<_>>(),
-                );
-                // Componentes de producción del servicio
-                let produced: Vec<_> = ecomps
-                    .clone()
-                    .filter(|c| c.ctype == CType::PRODUCCION)
-                    .collect();
-                // Descontamos la producción existente de los consumos
-                if !produced.is_empty() {
-                    let totproduced = veclistsum(
-                        &produced
-                            .iter()
-                            .map(|&v| v.values.as_slice())
-                            .collect::<Vec<_>>(),
-                    );
-                    unbalanced_values = vecvecdif(&unbalanced_values, &totproduced)
-                        .iter()
-                        .map(|&v| if v > 0.0 { v } else { 0.0 })
-                        .collect();
-                }
-                // Si no hay desequilibrio retornamos None
-                if unbalanced_values.iter().sum::<f32>() == 0.0 {
-                    return None;
-                };
+            .filter(|c| c.ctype == CType::PRODUCCION)
+            .collect();
+        // Componentes de consumo del vector
+        let used: Vec<_> = envcomps
+            .iter()
+            .filter(|c| c.ctype == CType::CONSUMO)
+            .collect();
+        // Si no hay consumo que compensar con producción no hay nada que hacer
+        if used.is_empty() {
+            return;
+        };
+        // Consumo total del vector en todos los servicios
+        let total_use =
+            veclistsum(&used.iter().map(|&v| v.values.as_slice()).collect::<Vec<_>>());
 
-                // Si hay desequilibrio agregamos un componente de producción
-                Some(Component {
-                    carrier: Carrier::MEDIOAMBIENTE,
-                    ctype: CType::PRODUCCION,
-                    csubtype: CSubtype::INSITU,
-                    service,
-                    values: unbalanced_values,
-                    comment: "Equilibrado de consumo sin producción declarada".into(),
-                })
-            })
-            .filter(std::option::Option::is_some)
-            .collect::<Option<Vec<_>>>()
-            .unwrap_or_else(Vec::new);
-        // Agrega componentes no compensados
-        self.cdata.append(&mut balancecomps);
+        // Usos no compensados con la producción existente
+        let unbalanced_use = if produced.is_empty() {
+            total_use
+        } else {
+            let avail_prod =
+                veclistsum(&produced.iter().map(|&v| v.values.as_slice()).collect::<Vec<_>>());
+            vecvecdif(&total_use, &avail_prod)
+                .iter()
+                .map(|&v| if v > 0.0 { v } else { 0.0 })
+                .collect()
+        };
+
+        // Si no hay desequilibrio no hay nada que compensar
+        if unbalanced_use.iter().sum::<f32>() == 0.0 {
+            return;
+        };
+
+        // Si hay desequilibrio agregamos un componente de producción
+        // con el servicio del primer consumo no compensado
+        // Como las necesidades de suministro de cada vector se hacen para el total y
+        // no servicio a servicio aquí es irrelevante el servicio usado, pero podría
+        // ser importante si permitimos producciones destinadas a un solo servicio
+        let service = used
+            .iter()
+            .find(|c| c.service != Service::NDEF)
+            .or_else(|| used.first())
+            .map(|c| c.service)
+            .unwrap_or(Service::NDEF);
+        self.cdata.push(Component {
+            carrier: Carrier::MEDIOAMBIENTE,
+            ctype: CType::PRODUCCION,
+            csubtype: CSubtype::INSITU,
+            service,
+            values: unbalanced_use,
+            comment: "Equilibrado de consumo sin producción declarada".into(),
+        });
     }
 }
 
