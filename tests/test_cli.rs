@@ -516,14 +516,14 @@ fn error_archivo_factores_con_localizacion() {
     );
 }
 
-/// `-f` con `--red1` **no** es un conflicto efectivo: `conflicts_with_all(&["cogen", "red1", "red2"])`
-/// usa nombres que no coinciden con los `id` de los argumentos (`CTE_COGEN`, `CTE_RED1`, `CTE_RED2`),
-/// de modo que clap 2 no detecta el conflicto y `--red1` se ignora en favor del archivo de factores.
-/// El test fija el comportamiento actual; al migrar a clap 4 hay que corregir los identificadores
-/// y entonces este caso debe pasar a `run_err`.
+/// `-f` y `--red1` son mutuamente excluyentes
+///
+/// `conflicts_with_all` debe referirse a los `id` de los argumentos (`CTE_RED1`, `CTE_RED2`,
+/// `CTE_COGEN`), no a sus nombres largos. Con los nombres largos clap 2 no detectaba el
+/// conflicto y `--red1` se ignoraba en silencio.
 #[test]
-fn archivo_factores_con_red1_no_es_conflicto() {
-    run_ok(
+fn error_archivo_factores_con_red1() {
+    run_err(
         &[
             "-c",
             "test_data/ejemploJ1_base.csv",
@@ -534,7 +534,27 @@ fn archivo_factores_con_red1_no_es_conflicto() {
             "2",
             "3",
         ],
-        "Factores de paso (archivo): test_data/factores_paso_test.csv",
+        1,
+        "cannot be used with",
+    );
+}
+
+/// `-f` y `--cogen` son mutuamente excluyentes
+#[test]
+fn error_archivo_factores_con_cogen() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+            "--cogen",
+            "1",
+            "2",
+            "3",
+        ],
+        1,
+        "cannot be used with",
     );
 }
 
@@ -703,30 +723,23 @@ fn json_output_supime_salida_informativa() {
         .stdout(predicate::str::contains("** Datos de entrada").not());
 }
 
-/// `--licencia` muestra la licencia MIT, pero exige los argumentos obligatorios
+/// `--licencia` no exige los argumentos obligatorios
 ///
-/// `required_unless_one` se evalúa antes de procesar `--licencia` en `main`, de modo que
-/// `-L` a secas termina con error de uso. El test fija el comportamiento actual.
+/// `showlicense` está en las listas `required_unless_one` de `archivo_factores` y `fps_loc`,
+/// de modo que `-L` a secas imprime la licencia y termina con éxito, igual que `-h` y `-V`.
 #[test]
-fn licencia_exige_argumentos_obligatorios() {
-    run_err(
-        &["-L"],
-        1,
-        "The following required arguments were not provided",
-    );
+fn licencia_no_exige_argumentos_obligatorios() {
+    run_ok(&["-L"], "Permission is hereby granted, free of charge");
 }
 
-/// `--licencia` funciona si se le acompañan los argumentos obligatorios
+/// `--licencia` tiene prioridad sobre el cálculo: con argumentos válidos solo muestra la licencia
 #[test]
-fn licencia_muestra_texto() {
-    run_ok(
-        &[
-            "-c",
-            "test_data/ejemploJ1_base.csv",
-            "-l",
-            "PENINSULA",
-            "-L",
-        ],
-        "Permission is hereby granted, free of charge",
-    );
+fn licencia_muestra_texto_y_no_calcula() {
+    Command::cargo_bin("cteepbd")
+        .unwrap()
+        .args(["-c", "test_data/ejemploJ1_base.csv", "-l", "PENINSULA", "-L"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Permission is hereby granted, free of charge"))
+        .stdout(predicate::str::contains("C_ep").not());
 }
