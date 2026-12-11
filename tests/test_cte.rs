@@ -1116,6 +1116,28 @@ ELECTRICIDAD,PRODUCCION,COGENERACION,NDEF,80"
         },
         bal.balance.B
     ));
+
+    // Agregados anuales de la producción consumida por usos EPB (total y por origen):
+    // suma de sus series temporales. De los 100 kWh consumidos, 50 proceden de cada origen
+    assert_eq!(
+        el.produced_used_EPus_an,
+        el.produced_used_EPus.iter().sum::<f32>()
+    );
+    assert_eq!(el.produced_used_EPus_an, 100.0);
+    assert_eq!(
+        el.produced_used_EPus_bygen_an[&CSubtype::INSITU],
+        el.produced_used_EPus_bygen[&CSubtype::INSITU]
+            .iter()
+            .sum::<f32>()
+    );
+    assert_eq!(el.produced_used_EPus_bygen_an[&CSubtype::INSITU], 50.0);
+    assert_eq!(el.produced_used_EPus_bygen_an[&CSubtype::COGENERACION], 50.0);
+
+    // Sin consumos no EPB, su agregado anual es nulo
+    assert_eq!(el.used_nEPB_an, 0.0);
+
+    // Coherencia: producción total = consumida en EPB + exportada
+    assert_eq!(el.produced_an, el.produced_used_EPus_an + el.exported_an);
 }
 
 /// Con k_exp = 0 no se computa el efecto del paso B, pero el paso A debe seguir ponderando
