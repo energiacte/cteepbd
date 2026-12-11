@@ -135,7 +135,7 @@ fn components_from_file(path: &str) -> Components {
     let mut f = File::open(path).unwrap();
     let mut componentsstring = String::new();
     f.read_to_string(&mut componentsstring).unwrap();
-    componentsstring.parse::<Components>().unwrap().normalize()
+    componentsstring.parse::<Components>().unwrap()
 }
 
 fn wfactors_from_file(path: &str) -> Factors {
@@ -745,8 +745,7 @@ fn cte_force_electricity_prod_to_NDEF() {
     let comps = "ELECTRICIDAD,CONSUMO,EPB,CAL,20
 ELECTRICIDAD,PRODUCCION,INSITU,CAL,40"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     assert_eq!(comps.cdata[1].service, Service::NDEF);
 }
 
@@ -777,8 +776,7 @@ fn cte_ACS_demanda_ren_joule_60pv() {
     let comps = "ELECTRICIDAD,CONSUMO,EPB,ACS,100
 ELECTRICIDAD,PRODUCCION,INSITU,ACS,60"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0).unwrap();
     assert_eq!(format!("{:.2}", fraccion_ren_acs), "0.60");
@@ -790,8 +788,7 @@ fn cte_ACS_demanda_ren_gn_60pst() {
     let comps = "GASNATURAL,CONSUMO,EPB,ACS,44.44
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,60"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0).unwrap();
     assert_eq!(format!("{:.2}", fraccion_ren_acs), "0.60");
@@ -803,8 +800,7 @@ fn cte_ACS_demanda_ren_biomasa_10PST_100() {
     let comps = "BIOMASA,CONSUMO,EPB,ACS,100
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,10"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 75.0).unwrap();
     assert_eq!(format!("{:.3}", fraccion_ren_acs), "0.972");
@@ -815,8 +811,7 @@ MEDIOAMBIENTE,CONSUMO,EPB,ACS,10"
 fn cte_ACS_demanda_ren_biomasa_100() {
     let comps = "BIOMASA,CONSUMO,EPB,ACS,100"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 75.0).unwrap();
     assert_eq!(format!("{:.3}", fraccion_ren_acs), "0.967");
@@ -830,8 +825,7 @@ fn cte_ACS_demanda_ren_biomasa_y_biomasa_densificada_100() {
     BIOMASA,CONSUMO,EPB,ACS,50
     BIOMASADENSIFICADA,CONSUMO,EPB,ACS,50"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let TESTFPEXT = format!(
         "{}\n{}\n{}",
         TESTFP,
@@ -852,8 +846,7 @@ fn cte_ACS_demanda_ren_gas_biomasa_y_biomasa_densificada_125() {
     BIOMASA,CONSUMO,EPB,ACS,50
     BIOMASADENSIFICADA,CONSUMO,EPB,ACS,50"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let TESTFPEXT = format!(
         "{}\n{}\n{}",
         TESTFP,
@@ -872,8 +865,7 @@ fn cte_ACS_demanda_ren_red1_red2() {
     let comps = "RED1,CONSUMO,EPB,ACS,50
 RED2,CONSUMO,EPB,ACS,50"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let TESTFPEXT = format!(
         "{}\n{}\n{}",
         TESTFP,
@@ -891,8 +883,7 @@ fn cte_ACS_demanda_ren_bdc_60ma() {
     let comps = "ELECTRICIDAD,CONSUMO,EPB,ACS,40.0
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,60"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0).unwrap();
     assert_eq!(format!("{:.2}", fraccion_ren_acs), "0.60");
@@ -905,8 +896,7 @@ fn cte_ACS_demanda_ren_bdc_60ma_10pv() {
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,60
 ELECTRICIDAD,PRODUCCION,INSITU,NDEF,10"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0).unwrap();
     assert_eq!(format!("{:.2}", fraccion_ren_acs), "0.70");
@@ -921,8 +911,7 @@ MEDIOAMBIENTE,CONSUMO,EPB,ACS,60
 ELECTRICIDAD,PRODUCCION,INSITU,NDEF,10
 ELECTRICIDAD,CONSUMO,NEPB,NDEF,40.0"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0).unwrap();
     assert_eq!(format!("{:.2}", fraccion_ren_acs), "0.70");
@@ -937,8 +926,7 @@ fn cte_ACS_demanda_ren_fail_bdc_60ma_10cgn() {
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,60
 ELECTRICIDAD,PRODUCCION,COGENERACION,ACS,10"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0);
     assert!(fraccion_ren_acs.is_err());
@@ -951,8 +939,7 @@ fn cte_ACS_demanda_ren_bdc_45ma_25gn() {
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,45
 GASNATURAL,CONSUMO,EPB,ACS,27.88"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0).unwrap();
     assert_eq!(format!("{:.2}", fraccion_ren_acs), "0.45");
@@ -966,8 +953,7 @@ fn cte_ACS_demanda_ren_bdc_38ma__25gn_excluye_medioambiente() {
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,37.5# CTEEPBD_EXCLUYE_SCOP_ACS
 GASNATURAL,CONSUMO,EPB,ACS,27.88"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0).unwrap();
     assert_eq!(format!("{:.2}", fraccion_ren_acs), "0.00");
@@ -982,8 +968,7 @@ MEDIOAMBIENTE,CONSUMO,EPB,ACS,45
 BIOMASA,CONSUMO,EPB,ACS,13.94
 GASNATURAL,CONSUMO,EPB,ACS,13.94"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 100.0);
     assert!(fraccion_ren_acs.is_err());
@@ -1003,8 +988,7 @@ fn cte_ACS_demanda_ren_excluye_aux() {
 fn cte_ACS_gn_wf_undefined() {
     let comps = "GASNATURAL,CONSUMO,EPB,ACS,44.44"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFP
         .lines()
         .filter(|line| !line.trim_start().starts_with("GASNATURAL"))
@@ -1055,8 +1039,7 @@ fn cte_weighting_exported_energy_by_origin() {
 ELECTRICIDAD,PRODUCCION,INSITU,NDEF,80
 ELECTRICIDAD,PRODUCCION,COGENERACION,NDEF,80"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFPW.parse().unwrap();
     let bal = energy_performance(&comps, &FP, TESTKEXP, 1.0).unwrap();
     let el = &bal.balance_cr[&Carrier::ELECTRICIDAD];
@@ -1148,8 +1131,7 @@ fn cte_weighting_exported_energy_by_origin_kexp_0() {
 ELECTRICIDAD,PRODUCCION,INSITU,NDEF,80
 ELECTRICIDAD,PRODUCCION,COGENERACION,NDEF,80"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFPW.parse().unwrap();
     let bal = energy_performance(&comps, &FP, 0.0, 1.0).unwrap();
     let el = &bal.balance_cr[&Carrier::ELECTRICIDAD];
@@ -1180,8 +1162,7 @@ fn cte_weighting_exported_energy_single_origin() {
     let comps = "ELECTRICIDAD,CONSUMO,EPB,NDEF,100
 ELECTRICIDAD,PRODUCCION,INSITU,NDEF,140"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFPW.parse().unwrap();
     let bal = energy_performance(&comps, &FP, TESTKEXP, 1.0).unwrap();
     let el = &bal.balance_cr[&Carrier::ELECTRICIDAD];
@@ -1298,8 +1279,7 @@ fn cte_rer_onsite_nearby_environment_carrier() {
 MEDIOAMBIENTE,CONSUMO,EPB,ACS,60
 MEDIOAMBIENTE,PRODUCCION,INSITU,ACS,60"
         .parse::<Components>()
-        .unwrap()
-        .normalize();
+        .unwrap();
     let FP: Factors = TESTFPJ.parse().unwrap();
     let bal = energy_performance(&comps, &FP, 0.0, 1.0).unwrap();
 

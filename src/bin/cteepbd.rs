@@ -223,7 +223,6 @@ fn get_components(path: &str) -> Components {
             );
             exit(exitcode::DATAERR);
         })
-        .normalize()
 }
 
 /// Crea aplicación y detecta opciones seleccionadas
