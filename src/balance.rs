@@ -39,7 +39,7 @@ use std::convert::TryInto;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    cte::CTE_NRBY,
+    cte::{is_nearby, is_onsite},
     error::{EpbdError, Result},
     types::{
         CSubtype, CType, Carrier, Component, Dest, Factor, RenNrenCo2, Service, Source, Step,
@@ -227,16 +227,26 @@ pub fn energy_performance(
 /// This excludes the impact on the grid of the exported energy.
 /// Cogen generation is considered onsite (and its renewable contribution depends on the step A factor)
 ///
+/// The onsite perimeter is contained in the nearby one, so both contributions intentionally
+/// share terms (onsite carriers and onsite produced electricity are part of the nearby
+/// perimeter). They are alternative indicators, not terms to be summed together.
+///
+/// NOTE: the renewable resources of exported energy are only substracted from the nearby
+/// perimeter for electricity (weighted exported energy of step A). For onsite carriers
+/// (MEDIOAMBIENTE) no equivalent deduction is done: exported energy is already excluded
+/// from their used energy, and `compensate_env_use` balances their use with production,
+/// so no net export is expected for them.
+///
 /// Returns the (onsite, nearby) weighted energy contributions.
 fn ren_onst_nrb(
     balance_cr: &HashMap<Carrier, BalanceForCarrier>,
     k_exp: f32,
 ) -> (RenNrenCo2, RenNrenCo2) {
-    // 1. Renewable energy from all onsite carriers (EAMBIENTE / MEDIOAMBIENTE)
+    // 1. Renewable energy from all onsite carriers (MEDIOAMBIENTE)
     let ren_onst_cr: RenNrenCo2 = balance_cr
         .iter()
         .map(|(carrier, bal)| {
-            if *carrier == Carrier::MEDIOAMBIENTE {
+            if is_onsite(carrier) {
                 bal.we_an
             } else {
                 RenNrenCo2::default()
@@ -247,7 +257,7 @@ fn ren_onst_nrb(
     let ren_nrb_cr: RenNrenCo2 = balance_cr
         .iter()
         .map(|(carrier, bal)| {
-            if CTE_NRBY.contains(carrier) {
+            if is_nearby(carrier) {
                 bal.we_an
             } else {
                 RenNrenCo2::default()

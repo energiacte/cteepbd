@@ -1268,9 +1268,8 @@ fn cte_rer_nearby_cogen_export() {
 
 /// Vectores onsite (MEDIOAMBIENTE): entran en RER_onst y, por tanto, también en RER_nrb
 ///
-/// La energía del MEDIOAMBIENTE está en la lista de vectores próximos (CTE_NRBY) y, además,
-/// se computa en el perímetro onsite (en devel son los vectores Carrier::ONST: EAMBIENTE
-/// y TERMOSOLAR, equivalentes a MEDIOAMBIENTE en esta rama).
+/// La energía del MEDIOAMBIENTE está en la lista de vectores próximos (ver [`cte::is_nearby`])
+/// y, además, se computa en el perímetro onsite (ver [`cte::is_onsite`].
 #[test]
 fn cte_rer_onsite_nearby_environment_carrier() {
     let comps = "ELECTRICIDAD,CONSUMO,EPB,NDEF,100
@@ -1291,7 +1290,7 @@ MEDIOAMBIENTE,PRODUCCION,INSITU,ACS,60"
         },
         bal.balance.we_onst
     ));
-    // ... y también en el perímetro próximo (CTE_NRBY)
+    // ... y también en el perímetro próximo (is_nearby)
     assert!(approx_equal(
         RenNrenCo2 {
             ren: 60.0,

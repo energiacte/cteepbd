@@ -72,6 +72,19 @@ pub const CTE_NRBY: [Carrier; 5] = [
     Carrier::MEDIOAMBIENTE,
 ]; // Ver B.23. Solo biomasa sólida
 
+/// Vectores considerados dentro del perímetro ONSITE (a excepción de la ELECTRICIDAD in situ).
+pub const CTE_ONST: [Carrier; 1] = [Carrier::MEDIOAMBIENTE];
+
+/// Is this a carrier from the onsite or nearby perimeter?
+pub fn is_nearby(carrier: &Carrier) -> bool {
+    CTE_NRBY.contains(carrier)
+}
+
+/// Is this a carrier from the onsite perimeter?
+pub fn is_onsite(carrier: &Carrier) -> bool {
+    CTE_ONST.contains(carrier)
+}
+
 /// Factores de paso definibles por el usuario usados por defecto
 pub const CTE_USERWF: UserWF<RenNrenCo2> = UserWF {
     red1: RenNrenCo2::new(0.0, 1.3, 0.3),
@@ -203,7 +216,7 @@ pub fn wfactors_from_loc(
 /// Convierte factores de paso con perímetro "distant" a factores de paso "nearby".
 ///
 /// Los elementos que tiene origen en la RED (!= INSITU, != COGENERACION)
-/// y no están en la lista CTE_NRBY cambian sus factores de paso
+/// y no están en el perímetro próximo (ver [`is_nearby`]) cambian sus factores de paso
 /// de forma que ren' = 0 y nren' = ren + nren.
 /// **ATENCIÓN**: ¡¡La producción eléctrica de la cogeneración entra con (factores ren:0, nren:0)!!
 pub fn wfactors_to_nearby(wfactors: &Factors) -> Factors {
@@ -213,7 +226,7 @@ pub fn wfactors_to_nearby(wfactors: &Factors) -> Factors {
     for f in wfactors.wdata.iter().cloned() {
         if f.source == Source::INSITU
             || f.source == Source::COGENERACION
-            || CTE_NRBY.contains(&f.carrier)
+            || is_nearby(&f.carrier)
         {
             wdata.push(f)
         } else {
