@@ -147,8 +147,11 @@ impl Factors {
     /// - asegura definición de factores de producción in situ
     /// - asegura definición de factores desde la red para todos los vectores
     /// - asegura que factor paso A para suministro de cogeneración es 0.0 (se considera en vector original)
-    /// - asegura definición de factores a la red para vectores con exportación
+    /// - asegura definición de factores a la red (paso A) para vectores con exportación
     /// - asegura que existe RED1 | RED2 en suministro
+    ///
+    /// Los factores del paso B de la energía exportada (recursos evitados a la red) **no se
+    /// derivan**: deben definirse explícitamente en la tabla de factores de paso.
     ///
     /// TODO: se deberían separar algunos de estos pasos como métodos de CteFactorsExt
     pub fn normalize(mut self, defaults: &UserWF<RenNrenCo2>) -> Result<Self, EpbdError> {
@@ -281,40 +284,9 @@ impl Factors {
                 );
             }
 
-            // Asegura que existe VECTOR, SRC, A_RED | A_NEPB, B, ren, nren
-            let fp_a_red_input = self
-                .wdata
-                .iter()
-                .find(|f| {
-                    f.carrier == *c
-                        && f.source == Source::RED
-                        && f.dest == Dest::SUMINISTRO
-                        && f.step == Step::A
-                })
-                .map(|f| f.factors());
-
-            if let Some(factors) = fp_a_red_input {
-                // VECTOR, SRC, A_RED, B, ren, nren == VECTOR, RED, SUMINISTRO, A, ren, nren
-                self.ensure_wfactor(
-                    *c,
-                    *s,
-                    A_RED,
-                    B,
-                    factors,
-                    "Recursos ahorrados a la red por la energía producida in situ y exportada a la red",
-                );
-                // VECTOR, SRC, A_NEPB, B, ren, nren == VECTOR, RED, SUMINISTRO, A, ren, nren
-                self.ensure_wfactor(
-                    *c,
-                    *s,
-                    A_NEPB,
-                    B,
-                    factors,
-                    "Recursos ahorrados a la red por la energía producida in situ y exportada a usos no EPB",
-                );
-            } else {
-                return Err(EpbdError::MissingFactor(format!("{}, SUMINISTRO, A", c)));
-            }
+            // Los factores del paso B (recursos evitados a la red por la energía exportada)
+            // NO se derivan: deben definirse explícitamente en la tabla de factores de paso.
+            // Si faltan, el balance los echará de menos al ponderar la exportación (ver fp_find).
         }
 
         // Asegura que existe RED1 | RED2, RED, SUMINISTRO, A, ren, nren
@@ -490,25 +462,27 @@ RED2, RED, SUMINISTRO, A, 0.125, 0.100, 0.500 # Factor de usuario";
 #META CTE_FUENTE_COMENTARIO: Factores de paso del documento reconocido del IDAE de 20/07/2014
 ELECTRICIDAD, RED, SUMINISTRO, A, 0.414, 1.954, 0.331 # Recursos usados para suministrar electricidad (peninsular) desde la red
 ELECTRICIDAD, INSITU, SUMINISTRO, A, 1.000, 0.000, 0.000 # Recursos usados para producir electricidad in situ
+ELECTRICIDAD, INSITU, A_RED, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad exportada
+ELECTRICIDAD, INSITU, A_NEPB, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad exportada a usos no EPB
+ELECTRICIDAD, COGENERACION, A_RED, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad cogenerada exportada
+ELECTRICIDAD, COGENERACION, A_NEPB, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad cogenerada exportada a usos no EPB
 ".parse::<Factors>().unwrap();
         let tfactors_normalized_str = "#META CTE_FUENTE: RITE2014
 #META CTE_FUENTE_COMENTARIO: Factores de paso del documento reconocido del IDAE de 20/07/2014
 ELECTRICIDAD, RED, SUMINISTRO, A, 0.414, 1.954, 0.331 # Recursos usados para suministrar electricidad (peninsular) desde la red
 ELECTRICIDAD, INSITU, SUMINISTRO, A, 1.000, 0.000, 0.000 # Recursos usados para producir electricidad in situ
+ELECTRICIDAD, INSITU, A_RED, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad exportada
+ELECTRICIDAD, INSITU, A_NEPB, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad exportada a usos no EPB
+ELECTRICIDAD, COGENERACION, A_RED, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad cogenerada exportada
+ELECTRICIDAD, COGENERACION, A_NEPB, B, 0.414, 1.954, 0.331 # Recursos evitados a la red por la electricidad cogenerada exportada a usos no EPB
 MEDIOAMBIENTE, INSITU, SUMINISTRO, A, 1.000, 0.000, 0.000 # Recursos usados para obtener energía térmica del medioambiente
 MEDIOAMBIENTE, RED, SUMINISTRO, A, 1.000, 0.000, 0.000 # Recursos usados para obtener energía térmica del medioambiente (red ficticia)
 ELECTRICIDAD, COGENERACION, SUMINISTRO, A, 0.000, 0.000, 0.000 # Factor de paso generado (el impacto de la cogeneración se tiene en cuenta en el vector de suministro)
 ELECTRICIDAD, INSITU, A_RED, A, 1.000, 0.000, 0.000 # Recursos usados para producir la energía exportada a la red\nELECTRICIDAD, INSITU, A_NEPB, A, 1.000, 0.000, 0.000 # Recursos usados para producir la energía exportada a usos no EPB
-ELECTRICIDAD, INSITU, A_RED, B, 0.414, 1.954, 0.331 # Recursos ahorrados a la red por la energía producida in situ y exportada a la red
-ELECTRICIDAD, INSITU, A_NEPB, B, 0.414, 1.954, 0.331 # Recursos ahorrados a la red por la energía producida in situ y exportada a usos no EPB
 ELECTRICIDAD, COGENERACION, A_RED, A, 0.000, 2.500, 0.300 # Recursos usados para producir la energía exportada a la red. Valor predefinido
 ELECTRICIDAD, COGENERACION, A_NEPB, A, 0.000, 2.500, 0.300 # Recursos usados para producir la energía exportada a usos no EPB. Valor predefinido
-ELECTRICIDAD, COGENERACION, A_RED, B, 0.414, 1.954, 0.331 # Recursos ahorrados a la red por la energía producida in situ y exportada a la red
-ELECTRICIDAD, COGENERACION, A_NEPB, B, 0.414, 1.954, 0.331 # Recursos ahorrados a la red por la energía producida in situ y exportada a usos no EPB
 MEDIOAMBIENTE, INSITU, A_RED, A, 1.000, 0.000, 0.000 # Recursos usados para producir la energía exportada a la red
 MEDIOAMBIENTE, INSITU, A_NEPB, A, 1.000, 0.000, 0.000 # Recursos usados para producir la energía exportada a usos no EPB
-MEDIOAMBIENTE, INSITU, A_RED, B, 1.000, 0.000, 0.000 # Recursos ahorrados a la red por la energía producida in situ y exportada a la red
-MEDIOAMBIENTE, INSITU, A_NEPB, B, 1.000, 0.000, 0.000 # Recursos ahorrados a la red por la energía producida in situ y exportada a usos no EPB
 RED1, RED, SUMINISTRO, A, 0.000, 1.300, 0.300 # Recursos usados para suministrar energía de la red de distrito 1 (definible por el usuario)
 RED2, RED, SUMINISTRO, A, 0.000, 1.300, 0.300 # Recursos usados para suministrar energía de la red de distrito 2 (definible por el usuario)";
         let tcomps = "ELECTRICIDAD, CONSUMO, EPB, NDEF, 1 # Solo consume electricidad de red"

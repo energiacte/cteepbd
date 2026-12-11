@@ -1,7 +1,25 @@
 #[test]
 fn ejemplo_j1_loc() {
+    // Factores de paso por defecto: tabla oficial de noviembre de 2026
     assert_cli::Assert::main_binary()
         .with_args(&["-c", "test_data/ejemploJ1_base.csv", "-l", "PENINSULA"])
+        .stdout()
+        .contains("C_ep [kWh/m2.an]: ren = 117.0, nren = 8.0, tot = 125.0, RER = 0.94")
+        .unwrap();
+}
+
+#[test]
+fn ejemplo_j1_loc_rite2014() {
+    // Ejemplo J1 con factores del RITE (2014), seleccionados con --fp_version RITE2014
+    assert_cli::Assert::main_binary()
+        .with_args(&[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "--fp_version",
+            "RITE2014",
+        ])
         .stdout()
         .contains("C_ep [kWh/m2.an]: ren = 41.4, nren = 195.4, tot = 236.8, RER = 0.17")
         .unwrap();
@@ -138,7 +156,7 @@ fn ejemplo_testcarriers_loc() {
     assert_cli::Assert::main_binary()
         .with_args(&["-c", "test_data/cte_test_carriers.csv", "-l", "PENINSULA"])
         .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 24.6, nren = 18.9, tot = 43.5, RER = 0.57")
+        .contains("C_ep [kWh/m2.an]: ren = 31.9, nren = 0.8, tot = 32.7, RER = 0.98")
         .unwrap();
 }
 
@@ -153,7 +171,7 @@ fn ejemplo_testcarriers_loc_nearby() {
             "--acs_nearby",
         ])
         .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 9.2, nren = 4.7, tot = 13.9, RER = 0.66")
+        .contains("C_ep [kWh/m2.an]: ren = 9.2, nren = 2.5, tot = 11.7, RER = 0.79")
         .unwrap();
 }
 
@@ -185,7 +203,7 @@ fn ejemplo_acs_demanda_ren_con_nepb_con_exclusion_aux() {
             "4549.0",
         ])
         .stdout()
-        .contains("Porcentaje renovable de la demanda de ACS (perímetro próximo): 96.7 [%]")
+        .contains("Porcentaje renovable de la demanda de ACS (perímetro próximo): 83.3 [%]")
         .unwrap();
 }
 
@@ -197,6 +215,8 @@ fn ejemplo_acs_demanda_ren_con_nepb_con_exclusion_aux_meta() {
             "test_data/acs_demanda_ren_con_exclusion_auxiliares.csv",
             "-l",
             "PENINSULA",
+            "--fp_version",
+            "RITE2014",
         ])
         .stdout()
         .contains("Porcentaje renovable de la demanda de ACS (perímetro próximo): 96.7 [%]")

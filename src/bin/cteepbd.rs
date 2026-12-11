@@ -307,6 +307,13 @@ fn start_app_and_get_matches() -> clap::ArgMatches<'static> {
                 .possible_values(&["2.1", "3.0"])
                 .help("Versión del formato XML generado")
                 .takes_value(true))
+        // Tabla de factores de paso por defecto
+            .arg(Arg::with_name("fp_version")
+                .long("fp_version")
+                .value_names(&["FP_VERSION"])
+                .possible_values(&["CEEE2026", "RITE2014"])
+                .help("Tabla de factores de paso por defecto: 2026 (valores oficiales de nov. 2026, por defecto) o RITE2014 (documento reconocido del RITE de 20/07/2014)")
+                .takes_value(true))
         // Factores definidos por el usuario
         .arg(Arg::with_name("CTE_RED1")
             .long("red1")
@@ -455,8 +462,11 @@ fn main() {
     // Factores de paso ---------------------------------------------------------------------------
 
     // 0. Factores por defecto, según modo
-    let default_locwf = &cte::CTE_LOCWF_RITE2014;
-    let default_userwf = cte::CTE_USERWF;
+    let fp_version = matches.value_of("fp_version").unwrap_or("CEEE2026");
+    let (default_locwf, default_userwf) = match fp_version {
+        "RITE2014" => (&cte::CTE_LOCWF_RITE2014, cte::CTE_USERWF_OLD),
+        _ => (&cte::CTE_LOCWF_2026, cte::CTE_USERWF),
+    };
 
     // 1. Factores de paso definibles por el usuario (a través de la CLI o de metadatos)
     let user_wf = UserWF {

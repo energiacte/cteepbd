@@ -73,7 +73,7 @@ fn get_ctefp_peninsula() -> Factors {
         cogen_to_grid: None,
         cogen_to_nepb: None,
     };
-    wfactors_from_loc("PENINSULA", &CTE_LOCWF_RITE2014, user_wf, CTE_USERWF).unwrap()
+    wfactors_from_loc("PENINSULA", &CTE_LOCWF_RITE2014, user_wf, CTE_USERWF_OLD).unwrap()
 }
 
 fn get_energydatalist() -> Components {
@@ -149,7 +149,7 @@ fn wfactors_from_file(path: &str) -> Factors {
         cogen_to_grid: None,
         cogen_to_nepb: None,
     };
-    wfactors_from_str(&wfactors_string, user_wf, CTE_USERWF).unwrap()
+    wfactors_from_str(&wfactors_string, user_wf, CTE_USERWF_OLD).unwrap()
 }
 
 ///Approximate equality for RenNrenCo2 values
@@ -690,12 +690,12 @@ fn cte_test_carriers_kexp_0() {
 fn cte_EPBD() {
     let comps = components_from_file("test_data/cteEPBD-N_R09_unif-ET5-V048R070-C1_peninsula.csv");
     let user_wf = UserWF {
-        red1: Some(CTE_USERWF.red1),
-        red2: Some(CTE_USERWF.red2),
+        red1: Some(CTE_USERWF_OLD.red1),
+        red2: Some(CTE_USERWF_OLD.red2),
         cogen_to_grid: None,
         cogen_to_nepb: None,
     };
-    let FP = wfactors_from_loc("PENINSULA", &CTE_LOCWF_RITE2014, user_wf, CTE_USERWF).unwrap();
+    let FP = wfactors_from_loc("PENINSULA", &CTE_LOCWF_RITE2014, user_wf, CTE_USERWF_OLD).unwrap();
     let bal = energy_performance(&comps, &FP, 0.0, 217.4).unwrap();
     assert!(approx_equal(
         RenNrenCo2 {
@@ -809,9 +809,7 @@ MEDIOAMBIENTE,CONSUMO,EPB,ACS,10"
 /// Biomasa rend 75% (75kWh demanda ACS)
 #[test]
 fn cte_ACS_demanda_ren_biomasa_100() {
-    let comps = "BIOMASA,CONSUMO,EPB,ACS,100"
-        .parse::<Components>()
-        .unwrap();
+    let comps = "BIOMASA,CONSUMO,EPB,ACS,100".parse::<Components>().unwrap();
     let FP: Factors = TESTFP.parse().unwrap();
     let fraccion_ren_acs = fraccion_renovable_acs_nrb(&comps, &FP, 75.0).unwrap();
     assert_eq!(format!("{:.3}", fraccion_ren_acs), "0.967");
@@ -998,7 +996,12 @@ fn cte_ACS_gn_wf_undefined() {
         .unwrap();
     let bal = energy_performance(&comps, &FP, 1.0, 1.0);
 
-    assert_eq!(bal.err(), Some(EpbdError::MissingFactor("'GASNATURAL, RED, SUMINISTRO, A'".into())));
+    assert_eq!(
+        bal.err(),
+        Some(EpbdError::MissingFactor(
+            "'GASNATURAL, RED, SUMINISTRO, A'".into()
+        ))
+    );
 }
 
 // Tests para la ponderación de la energía exportada según su origen (9.6.6.2.4)
@@ -1114,7 +1117,10 @@ ELECTRICIDAD,PRODUCCION,COGENERACION,NDEF,80"
             .sum::<f32>()
     );
     assert_eq!(el.produced_used_EPus_bygen_an[&CSubtype::INSITU], 50.0);
-    assert_eq!(el.produced_used_EPus_bygen_an[&CSubtype::COGENERACION], 50.0);
+    assert_eq!(
+        el.produced_used_EPus_bygen_an[&CSubtype::COGENERACION],
+        50.0
+    );
 
     // Sin consumos no EPB, su agregado anual es nulo
     assert_eq!(el.used_nEPB_an, 0.0);
@@ -1196,7 +1202,7 @@ fn cte_rer_onsite_insitu_pv() {
     let comps = components_from_file("test_data/ejemploJ3_basePVexcess.csv");
     let FP: Factors = TESTFPJ.parse().unwrap();
 
-    // k_exp = 0: se descuenta la ren de la exportación
+    // k_exp = 0
     let bal = energy_performance(&comps, &FP, 0.0, 1.0).unwrap();
     assert!(approx_equal(
         RenNrenCo2 {
@@ -1215,7 +1221,25 @@ fn cte_rer_onsite_insitu_pv() {
         bal.balance.we_nrb
     ));
 
-    // k_exp = 1: no se descuenta la ren de la exportación
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 140.0,
+            nren: 0.0,
+            co2: 0.0
+        },
+        bal.balance.we_del
+    ));
+
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 100.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.B
+    ));
+
+    // k_exp = 1
     let bal = energy_performance(&comps, &FP, 1.0, 1.0).unwrap();
     assert!(approx_equal(
         RenNrenCo2 {
@@ -1224,6 +1248,18 @@ fn cte_rer_onsite_insitu_pv() {
             co2: 0.0,
         },
         bal.balance.we_nrb
+    ));
+
+    // En este caso le cuesta más la producción (en renovable) 
+    // de la energía que luego exporta que lo que ahorra a la red
+    // (ahorra en no renovable y emisiones)
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 120.0,
+            nren: -80.0,
+            co2: -16.80,
+        },
+        bal.balance.B
     ));
 }
 
@@ -1323,12 +1359,18 @@ MEDIOAMBIENTE,PRODUCCION,INSITU,ACS,60"
     let compensations: Vec<_> = comps
         .cdata
         .iter()
-        .filter(|c| c.comment.contains("Equilibrado de consumo sin producción declarada"))
+        .filter(|c| {
+            c.comment
+                .contains("Equilibrado de consumo sin producción declarada")
+        })
         .collect();
     assert_eq!(compensations.len(), 1);
 
     // La producción generada es el consumo total (100) menos la declarada (60)
-    let generated: f32 = compensations.iter().map(|c| c.values.iter().sum::<f32>()).sum();
+    let generated: f32 = compensations
+        .iter()
+        .map(|c| c.values.iter().sum::<f32>())
+        .sum();
     assert_eq!(generated, 40.0);
 
     // En el balance, la producción anual total de MEDIOAMBIENTE (declarada + generada)

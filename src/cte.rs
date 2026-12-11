@@ -86,7 +86,29 @@ pub fn is_onsite(carrier: &Carrier) -> bool {
 }
 
 /// Factores de paso definibles por el usuario usados por defecto
+///
+/// Corresponden a la tabla de valores oficiales de factores de paso y emisiones
+/// del DR de la CEEE de noviembre de 2026:
+///
+/// - Redes de calor y/o frío de alta eficiencia: ren 0.75, nren 0.43 (Fp,tot 1.18), CO2e 0.09
+///
+/// La tabla no define factores propios para la electricidad cogenerada exportada: los recursos
+/// usados (paso A) son los del suministro del vector que alimenta el cogenerador, por lo que se
+/// se usan ahora los que corresponden a un sistema con GN en lugar de electricidad.
+///
+/// Los valores anteriores (RITE 2014) se conservan en [`CTE_USERWF_OLD`].
 pub const CTE_USERWF: UserWF<RenNrenCo2> = UserWF {
+    red1: RenNrenCo2::new(0.75, 0.43, 0.09),
+    red2: RenNrenCo2::new(0.75, 0.43, 0.09),
+    cogen_to_grid: RenNrenCo2::new(0.00, 1.10, 0.220),
+    cogen_to_nepb: RenNrenCo2::new(0.00, 1.10, 0.220),
+};
+
+/// Factores de paso definibles por el usuario según el documento reconocido del RITE (20/07/2014)
+///
+/// Valores anteriores a la tabla oficial de noviembre de 2026, conservados para poder
+/// seleccionarlos junto a [`CTE_LOCWF_RITE2014`].
+pub const CTE_USERWF_OLD: UserWF<RenNrenCo2> = UserWF {
     red1: RenNrenCo2::new(0.0, 1.3, 0.3),
     red2: RenNrenCo2::new(0.0, 1.3, 0.3),
     cogen_to_grid: RenNrenCo2::new(0.0, 2.5, 0.3),
@@ -102,7 +124,7 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
     use Carrier::*;
     use Dest::*;
     use Source::*;
-    use Step::A;
+    use Step::{A, B};
     let wf = Factors {
         wmeta: vec![
             Meta::new("CTE_FUENTE", "RITE2014"),
@@ -112,6 +134,8 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
         wdata: vec![
             Factor::new(MEDIOAMBIENTE, RED, SUMINISTRO, A, (1.000, 0.000, 0.000).into(), "Recursos usados para suministrar energía térmica del medioambiente (red de suministro ficticia)"),
             Factor::new(MEDIOAMBIENTE, INSITU, SUMINISTRO, A, (1.000, 0.000, 0.000).into(), "Recursos usados para generar in situ energía térmica del medioambiente (vector renovable)"),
+            Factor::new(MEDIOAMBIENTE, INSITU, A_RED, B, (1.000, 0.000, 0.000).into(), "Recursos evitados a la red por la energía ambiente exportada"),
+            Factor::new(MEDIOAMBIENTE, INSITU, A_NEPB, B, (1.000, 0.000, 0.000).into(), "Recursos evitados a la red por la energía ambiente exportada a usos no EPB"),
             Factor::new(BIOCARBURANTE, RED, SUMINISTRO, A, (1.028, 0.085, 0.018).into(), "Recursos usados para suministrar el vector desde la red (Biocarburante = biomasa densificada (pellets))"),
             Factor::new(BIOMASA, RED, SUMINISTRO, A, (1.003, 0.034, 0.018).into(), "Recursos usados para suministrar el vector desde la red"),
             Factor::new(BIOMASADENSIFICADA, RED, SUMINISTRO, A, (1.028, 0.085, 0.018).into(), "Recursos usados para suministrar el vector desde la red"),
@@ -133,6 +157,9 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
         (0.414, 1.954, 0.331).into(),
         "Recursos usados para el suministro desde la red",
     ));
+    wfpen
+        .wdata
+        .extend(electricidad_exportada_b((0.414, 1.954, 0.331).into()));
 
     let mut wfbal = wf.clone();
     wfbal.set_meta("CTE_LOCALIZACION", "BALEARES");
@@ -144,6 +171,9 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
         (0.082, 2.968, 0.932).into(),
         "Recursos usados para el suministro desde la red",
     ));
+    wfbal
+        .wdata
+        .extend(electricidad_exportada_b((0.082, 2.968, 0.932).into()));
 
     let mut wfcan = wf.clone();
     wfcan.set_meta("CTE_LOCALIZACION", "CANARIAS");
@@ -155,6 +185,9 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
         (0.070, 2.924, 0.776).into(),
         "Recursos usados para el suministro desde la red",
     ));
+    wfcan
+        .wdata
+        .extend(electricidad_exportada_b((0.070, 2.924, 0.776).into()));
 
     let mut wfcym = wf;
     wfcym.set_meta("CTE_LOCALIZACION", "CEUTAMELILLA");
@@ -167,6 +200,9 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
         (0.072, 2.718, 0.721).into(),
         "Recursos usados para el suministro desde la red",
     ));
+    wfcym
+        .wdata
+        .extend(electricidad_exportada_b((0.072, 2.718, 0.721).into()));
 
     let mut m = HashMap::new();
     m.insert("PENINSULA", wfpen);
@@ -175,6 +211,95 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
     m.insert("CEUTAMELILLA", wfcym);
     m
 });
+
+/// Factores de paso oficiales según la tabla de valores de factores de paso y
+/// emisiones del DR de la CEEE de noviembre de 2026
+///
+/// Valores nacionales (kWh de energía primaria / kWh de energía final y kg CO2e / kWh de energía final):
+///
+/// Paso A:
+/// - Combustibles fósiles: Fp,tot 1.10 (nren 1.10, ren 0). CO2e: gasóleo 0.29, GLP 0.22, gas natural 0.22, carbón 0.36
+/// - Electricidad (red): ren 1.17, nren 0.08 (Fp,tot 1.25), CO2e 0.02
+/// - Energía renovable in situ (solar fv, solar térmica, eólica, hidráulica, energía ambiente): ren 1.0, CO2e 0
+/// - Biomasa sólida: ren 1.00, nren 0.20 (Fp,tot 1.20), CO2e 0.04
+/// - Biogás: ren 1.00, nren 0.40 (Fp,tot 1.40), CO2e 0.10
+/// - Biocombustible líquido: ren 1.00, nren 0.50 (Fp,tot 1.50), CO2e 0.07
+/// - Redes de calor/frío de alta eficiencia: ren 0.75, nren 0.43 (Fp,tot 1.18), CO2e 0.09 (ver [`CTE_USERWF`])
+///
+/// Paso B:
+/// - Electricidad exportada a red: ren 0.90, nren 0.10 (Fp,tot 1.00), CO2e 0.02
+///
+/// Equivalencias aplicadas sobre los vectores disponibles ([`Carrier`]):
+///
+/// - GASOLEO = "Gasóleo Calefacción"
+/// - BIOMASA = "Biomasa (sólida)"; BIOMASADENSIFICADA = "Biomasa (sólida)" densificada;
+///   BIOCARBURANTE = "Biocombustible (líquido)"
+/// - No hay vector biogás en esta versión; se documenta aquí por completitud
+/// - La tabla es de valores nacionales: los factores de electricidad de red son
+///   iguales para todas las localizaciones
+pub static CTE_LOCWF_2026: Lazy<HashMap<&'static str, Factors>> = Lazy::new(|| {
+    use Carrier::*;
+    use Dest::*;
+    use Source::*;
+    use Step::{A, B};
+    let wf = Factors {
+        wmeta: vec![
+            Meta::new("CTE_FUENTE", "DR CEEE Factores de paso 2026"),
+            // Meta::new("CTE_LOCALIZACION", loc),
+            Meta::new("CTE_FUENTE_COMENTARIO", "Factores de paso (kWh/kWh_f,kWh/kWh_f,kg_CO2e/kWh_f) de la tabla de valores oficiales de factores de paso y emisiones de noviembre de 2026")
+        ],
+        wdata: vec![
+            Factor::new(MEDIOAMBIENTE, RED, SUMINISTRO, A, (1.000, 0.000, 0.000).into(), "Recursos usados para suministrar energía térmica del medioambiente (red ficticia)"),
+            Factor::new(MEDIOAMBIENTE, INSITU, SUMINISTRO, A, (1.000, 0.000, 0.000).into(), "Recursos usados para suministrar energía ambiente generada in situ (vector renovable)"),
+            Factor::new(MEDIOAMBIENTE, INSITU, A_RED, B, (1.000, 0.000, 0.000).into(), "Recursos evitados a la red por la energía ambiente exportada"),
+            Factor::new(MEDIOAMBIENTE, INSITU, A_NEPB, B, (1.000, 0.000, 0.000).into(), "Recursos evitados a la red por la energía ambiente exportada a usos no EPB"),
+            Factor::new(BIOCARBURANTE, RED, SUMINISTRO, A, (1.000, 0.500, 0.070).into(), "Recursos usados para suministrar biocombustible (líquido)"),
+            Factor::new(BIOMASA, RED, SUMINISTRO, A, (1.000, 0.200, 0.040).into(), "Recursos usados para suministrar biomasa (sólida)"),
+            Factor::new(BIOMASADENSIFICADA, RED, SUMINISTRO, A, (1.000, 0.200, 0.040).into(), "Recursos usados para suministrar biomasa (sólida) densificada"),
+            Factor::new(CARBON, RED, SUMINISTRO, A, (0.000, 1.100, 0.360).into(), "Recursos usados para suministrar combustibles fósiles: carbón"),
+            Factor::new(GASNATURAL, RED, SUMINISTRO, A, (0.000, 1.100, 0.220).into(), "Recursos usados para suministrar combustibles fósiles: gas natural"),
+            Factor::new(GASOLEO, RED, SUMINISTRO, A, (0.000, 1.100, 0.290).into(), "Recursos usados para suministrar combustibles fósiles: gasóleo calefacción"),
+            Factor::new(GLP, RED, SUMINISTRO, A, (0.000, 1.100, 0.220).into(), "Recursos usados para suministrar combustibles fósiles: GLP"),
+            Factor::new(ELECTRICIDAD, INSITU, SUMINISTRO, A, (1.000, 0.000, 0.000).into(), "Recursos usados para suministrar energía renovable in situ (solar fotovoltaica, eólica, hidráulica)"),
+            Factor::new(ELECTRICIDAD, COGENERACION, SUMINISTRO, A, (0.000, 0.000, 0.000).into(), "Recursos usados para suministrar recursos usados para suministrar la energía (0 porque se contabiliza el vector que alimenta el cogenerador)"),
+            Factor::new(ELECTRICIDAD, RED, SUMINISTRO, A, (1.170, 0.080, 0.020).into(), "Recursos usados para suministrar electricidad (red): valor nacional único para todas las localizaciones"),
+            // Paso B: Recursos evitados a la red de "Electricidad exportada a red"
+            // (ren 0.90, nren 0.10 (Fp,tot 1.00), CO2e 0.02)
+            Factor::new(ELECTRICIDAD, INSITU, A_RED, B, (0.900, 0.100, 0.020).into(), "Recursos evitados a la red por la electricidad in situ exportada"),
+            Factor::new(ELECTRICIDAD, INSITU, A_NEPB, B, (0.900, 0.100, 0.020).into(), "Recursos evitados a la red por la electricidad in situ exportada a usos no EPB"),
+            Factor::new(ELECTRICIDAD, COGENERACION, A_RED, B, (0.900, 1.200, 0.240).into(), "Recursos evitados a la red por la electricidad cogenerada exportada"),
+            Factor::new(ELECTRICIDAD, COGENERACION, A_NEPB, B, (0.900, 1.200, 0.240).into(), "Recursos evitados a la red por la electricidad cogenerada exportada a usos no EPB"),
+        ]};
+    let mut m = HashMap::new();
+    for loc in CTE_LOCS {
+        let mut wfloc = wf.clone();
+        wfloc.set_meta("CTE_LOCALIZACION", loc);
+        m.insert(loc, wfloc);
+    }
+    m
+});
+
+/// Factores del paso B (recursos evitados a la red) para la electricidad exportada
+///
+/// La electricidad exportada sustituye a la que el receptor dejaría de comprar de la red, por lo
+/// que los recursos evitados son los de la electricidad de la red de esa localización. Se aplican
+/// a la electricidad producida in situ y a la cogenerada, con destino a la red y a usos no EPB.
+fn electricidad_exportada_b(fp_red: RenNrenCo2) -> Vec<Factor> {
+    use Carrier::ELECTRICIDAD;
+    use Dest::{A_NEPB, A_RED};
+    use Source::{COGENERACION, INSITU};
+    use Step::B;
+    let comment = "Recursos evitados a la red por la electricidad exportada";
+    [
+        (INSITU, A_RED),
+        (INSITU, A_NEPB),
+        (COGENERACION, A_RED),
+        (COGENERACION, A_NEPB),
+    ]
+    .iter()
+    .map(|(source, dest)| Factor::new(ELECTRICIDAD, *source, *dest, B, fp_red, comment))
+    .collect()
+}
 
 /**
 Manejo de factores de paso para el CTE
@@ -224,10 +349,7 @@ pub fn wfactors_to_nearby(wfactors: &Factors) -> Factors {
     let mut wdata: Vec<Factor> = Vec::new();
 
     for f in wfactors.wdata.iter().cloned() {
-        if f.source == Source::INSITU
-            || f.source == Source::COGENERACION
-            || is_nearby(&f.carrier)
-        {
+        if f.source == Source::INSITU || f.source == Source::COGENERACION || is_nearby(&f.carrier) {
             wdata.push(f)
         } else {
             wdata.push(Factor::new(
