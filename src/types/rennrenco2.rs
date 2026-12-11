@@ -161,7 +161,7 @@ impl Add for RenNrenCo2 {
     }
 }
 
-impl<'a> Add for &'a RenNrenCo2 {
+impl Add for &RenNrenCo2 {
     type Output = RenNrenCo2;
 
     fn add(self, other: &RenNrenCo2) -> RenNrenCo2 {
@@ -197,7 +197,7 @@ impl Sub for RenNrenCo2 {
     }
 }
 
-impl<'a> Sub for &'a RenNrenCo2 {
+impl Sub for &RenNrenCo2 {
     type Output = RenNrenCo2;
 
     fn sub(self, other: &RenNrenCo2) -> RenNrenCo2 {
@@ -235,7 +235,7 @@ impl Mul<f32> for RenNrenCo2 {
 }
 
 // rennren * &f32
-impl<'a> Mul<&'a f32> for RenNrenCo2 {
+impl Mul<&f32> for RenNrenCo2 {
     type Output = RenNrenCo2;
 
     fn mul(self, rhs: &f32) -> RenNrenCo2 {
@@ -248,7 +248,7 @@ impl<'a> Mul<&'a f32> for RenNrenCo2 {
 }
 
 // &rennren * f32
-impl<'a> Mul<f32> for &'a RenNrenCo2 {
+impl Mul<f32> for &RenNrenCo2 {
     type Output = RenNrenCo2;
 
     fn mul(self, rhs: f32) -> RenNrenCo2 {
@@ -276,7 +276,7 @@ impl Mul<RenNrenCo2> for f32 {
 }
 
 // &f32 * rennren
-impl<'a> Mul<RenNrenCo2> for &'a f32 {
+impl Mul<RenNrenCo2> for &f32 {
     type Output = RenNrenCo2;
 
     fn mul(self, rhs: RenNrenCo2) -> RenNrenCo2 {
@@ -289,7 +289,7 @@ impl<'a> Mul<RenNrenCo2> for &'a f32 {
 }
 
 // f32 * &rennren
-impl<'a> Mul<&'a RenNrenCo2> for f32 {
+impl Mul<&RenNrenCo2> for f32 {
     type Output = RenNrenCo2;
 
     fn mul(self, rhs: &RenNrenCo2) -> RenNrenCo2 {
