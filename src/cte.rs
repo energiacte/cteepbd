@@ -673,16 +673,8 @@ pub fn balance_to_plain(balance: &Balance) -> String {
     let RenNrenCo2 { ren, nren, co2 } = balance_m2.B;
     let tot = balance_m2.B.tot();
     let rer = balance_m2.B.rer();
-    let rer_onst = if tot > 0.0 {
-        balance_m2.we_onst.ren / tot
-    } else {
-        0.0
-    };
-    let rer_nrb = if tot > 0.0 {
-        balance_m2.we_nrb.ren / tot
-    } else {
-        0.0
-    };
+    let rer_onst = balance_m2.we_onst.rer();
+    let rer_nrb = balance_m2.we_nrb.rer();
 
     // Final
     let mut use_byuse = balance_m2
