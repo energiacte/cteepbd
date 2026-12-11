@@ -49,9 +49,7 @@ use crate::{
     Balance, Components, Factors, UserWF,
 };
 
-/**
-Constantes y valores generales
-*/
+// Constantes y valores generales ----------------------------------------------
 
 /// Valor por defecto del área de referencia.
 pub const AREAREF_DEFAULT: f32 = 1.0;
@@ -200,6 +198,7 @@ pub static CTE_LOCWF_RITE2014: LazyLock<HashMap<&'static str, Factors>> = LazyLo
         (0.072, 2.718, 0.721).into(),
         "Recursos usados para el suministro desde la red",
     ));
+    #[allow(clippy::approx_constant)]
     wfcym
         .wdata
         .extend(electricidad_exportada_b((0.072, 2.718, 0.721).into()));
@@ -301,12 +300,9 @@ fn electricidad_exportada_b(fp_red: RenNrenCo2) -> Vec<Factor> {
     .collect()
 }
 
-/**
-Manejo de factores de paso para el CTE
---------------------------------------
-
-Factores de paso y utilidades para la gestión de factores de paso para el CTE
-*/
+// Manejo de factores de paso para el CTE --------------------------------------
+//
+// Factores de paso y utilidades para la gestión de factores de paso para el CTE
 
 /// Lee factores de paso desde cadena y sanea los resultados.
 pub fn wfactors_from_str(
@@ -440,8 +436,8 @@ fn get_used_carriers(cr_list: &[&Component]) -> Vec<Carrier> {
 ///
 /// 1. si hay biomasa (o biomasa densificada), esta y otros vectores insitu o de distrito cubren el 100% de la demanda
 /// 2. no se permite el consumo de electricidad cogenerada para producir ACS (solo la parte térmica) aunque podría provenir de BIOMASA / BIOMASADENSIFICADA
-///     Si se pudiese usar electricidad y existiese cogeneración tendríamos 2 vectores no insitu (BIOMASA, ELECTRICIDAD)
-///     y, si no se usase la parte térmica, no sabríamos si tiene procedencia renovable o no.
+///    Si se pudiese usar electricidad y existiese cogeneración tendríamos 2 vectores no insitu (BIOMASA, ELECTRICIDAD)
+///    y, si no se usase la parte térmica, no sabríamos si tiene procedencia renovable o no.
 /// 3. el rendimiento térmico de la contribución renovable de vectores RED1, RED2 y MEDIOAMBIENTE es 1.0. (demanda == consumo)
 /// 4. las únicas aportaciones nearby son biomasa (cualquiera), RED1, RED2, ELECTRICIDAD insitu y MEDIOAMBIENTE (insitu)
 ///
@@ -454,6 +450,7 @@ fn get_used_carriers(cr_list: &[&Component]) -> Vec<Carrier> {
 /// - Cuando necesitaríamos conocer el % de la demanda anual de ACS satisfecha por el vector BIOMASA y BIOMASADENSIFICADA porque
 ///     - Hay más de un vector BIOMASA o BIOMASADENSIFICADA
 ///     - Hay BIOMASA o BIOMASADENSIFICADA y otro vector que no sea insitu o de distrito.
+///
 /// TODO:
 ///     - Añadir metadatos CTE_DEMANDA_ACS_PCT_BIOMASA, CTE_DEMANDA_ACS_PCT_BIOMASADENSIFICADA
 ///     - Como esos son los únicos vectores para los que necesitamos saber el porcentaje de producción de ACS que suponen, nos bastaría para
@@ -613,7 +610,7 @@ pub fn incorpora_demanda_renovable_acs_nrb(
     demanda_anual_acs: Option<f32>,
 ) -> Balance {
     // Añadir a balance.misc un diccionario, si no existe, con datos:
-    let mut map = balance.misc.unwrap_or_else(HashMap::<String, String>::new);
+    let mut map = balance.misc.unwrap_or_default();
     match demanda_anual_acs {
         Some(demanda_anual_acs) => {
             map.insert(

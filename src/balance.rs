@@ -585,11 +585,11 @@ fn balance_for_carrier(
             // No exported energy to nEP uses
             RenNrenCo2::default() // ren: 0.0, nren: 0.0, co2: 0.0
         } else {
-            exp_generators.iter().fold(
-                Ok(RenNrenCo2::default()),
-                |acc: Result<RenNrenCo2>, &gen| {
+            exp_generators.iter().try_fold(
+                RenNrenCo2::default(),
+                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
                     let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_NEPB, Step::A)?;
-                    Ok(acc? + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpA_nEPus_i[gen] * f_pr_cr_i[gen]
         };
@@ -599,11 +599,11 @@ fn balance_for_carrier(
             // No energy exported to grid
             RenNrenCo2::default() // ren: 0.0, nren: 0.0, co2: 0.0
         } else {
-            exp_generators.iter().fold(
-                Ok(RenNrenCo2::default()),
-                |acc: Result<RenNrenCo2>, &gen| {
+            exp_generators.iter().try_fold(
+                RenNrenCo2::default(),
+                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
                     let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_RED, Step::A)?;
-                    Ok(acc? + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpA_grid_i[gen] * f_pr_cr_i[gen];
         };
@@ -619,11 +619,11 @@ fn balance_for_carrier(
             // No energy exported to nEP uses
             RenNrenCo2::default() // ren: 0.0, nren: 0.0, co2: 0.0
         } else {
-            exp_generators.iter().fold(
-                Ok(RenNrenCo2::default()),
-                |acc: Result<RenNrenCo2>, &gen| {
+            exp_generators.iter().try_fold(
+                RenNrenCo2::default(),
+                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
                     let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_NEPB, Step::B)?;
-                    Ok(acc? + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpB_nEPus_i[gen] * f_pr_cr_i[gen]
         };
@@ -633,11 +633,11 @@ fn balance_for_carrier(
             // No energy exported to grid
             RenNrenCo2::default() // ren: 0.0, nren: 0.0, co2: 0.0
         } else {
-            exp_generators.iter().fold(
-                Ok(RenNrenCo2::default()),
-                |acc: Result<RenNrenCo2>, &gen| {
+            exp_generators.iter().try_fold(
+                RenNrenCo2::default(),
+                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
                     let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_RED, Step::B)?;
-                    Ok(acc? + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpB_grid_i[gen] * f_pr_cr_i[gen];
         };

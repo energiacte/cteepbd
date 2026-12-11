@@ -37,6 +37,7 @@ cteepbd - Implementation of the ISO EN 52000-1 standard
   - all on-site produced energy from non cogeneration sources is considered as delivered
   - on-site produced energy is not compensated on a service by service basis, but on a by carrier basis
   - the load matching factor is constant and equal to 1.0
+
   TODO:
   - allow other values of the load matching factor (or usign functions) f_match_t (formula 32, B.32)
 

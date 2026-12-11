@@ -138,9 +138,8 @@ pub trait MetaVec {
             .and_then(|v| {
                 v.value
                     .parse::<RenNrenCo2>()
-                    .map_err(|e| {
-                        eprintln!("No se puede transformar el metadato a RenNrenCo2: {:?}", v);
-                        e
+                    .inspect_err(|e| {
+                        eprintln!("No se puede transformar el metadato a RenNrenCo2: {:?}, {:?}", v, e);
                     })
                     .ok()
             })

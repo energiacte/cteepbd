@@ -162,7 +162,7 @@ impl std::fmt::Display for CSubtype {
 
 /// Uso al que está destinada la energía
 #[allow(non_camel_case_types)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Default, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Service {
     /// DHW
     ACS,
@@ -181,6 +181,7 @@ pub enum Service {
     /// Building automation and control
     BAC,
     /// Undefined or generic use
+    #[default]
     NDEF,
 }
 
@@ -224,12 +225,6 @@ impl str::FromStr for Service {
 impl std::fmt::Display for Service {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:?}", self)
-    }
-}
-
-impl Default for Service {
-    fn default() -> Service {
-        Service::NDEF
     }
 }
 

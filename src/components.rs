@@ -94,7 +94,7 @@ impl str::FromStr for Components {
     type Err = EpbdError;
 
     fn from_str(s: &str) -> Result<Components, Self::Err> {
-        let s_nobom = s.strip_prefix('\u{feff}').or(Some(s)).unwrap();
+        let s_nobom = s.strip_prefix('\u{feff}').unwrap_or(s);
         let lines: Vec<&str> = s_nobom.lines().map(str::trim).collect();
         let metalines = lines
             .iter()
@@ -115,9 +115,9 @@ impl str::FromStr for Components {
             }
         }
         Ok(Components { cmeta, cdata }
-        // Los componentes se normalizan al hacer el parsing, de forma que siempre están
-        // normalizados sea cual sea la vía de entrada (binario o librería)
-        .normalize())
+            // Los componentes se normalizan al hacer el parsing, de forma que siempre están
+            // normalizados sea cual sea la vía de entrada (binario o librería)
+            .normalize())
     }
 }
 
@@ -179,9 +179,9 @@ impl Components {
 
         // Si hay consumo y producción de electricidad, se reparte el consumo
         if E_srv_el_an > 0.0 && E_pr_el_an > 0.0 {
-             // Pasos de cálculo. Sabemos que cdata.len() > 1 porque si no no se podría cumplir el condicional
+            // Pasos de cálculo. Sabemos que cdata.len() > 1 porque si no no se podría cumplir el condicional
             let num_steps = self.cdata[0].values.len();
-            
+
             // Energía eléctrica consumida en usos EPB
             let E_EPus_el_t_tot = E_EPus_el_t
                 .clone()
@@ -213,7 +213,7 @@ impl Components {
                 let f_pr_el_i: f32 = E_pr_el_i.values_sum() / E_pr_el_an;
 
                 // Reparto proporcional a la producción del generador i y al consumo del servicio srv
-                E_pr_el_i.values = (&E_pr_el_used_EPus_t)
+                E_pr_el_i.values = E_pr_el_used_EPus_t
                     .iter()
                     .zip(&f_srv_t)
                     .map(|(v, f_srv)| v * f_pr_el_i * f_srv)
@@ -269,8 +269,8 @@ impl Components {
         let envcomps: Vec<_> = self
             .cdata
             .iter()
+            .filter(|&c| c.carrier == Carrier::MEDIOAMBIENTE)
             .cloned()
-            .filter(|c| c.carrier == Carrier::MEDIOAMBIENTE)
             .collect();
         if envcomps.is_empty() {
             return;
@@ -291,15 +291,23 @@ impl Components {
             return;
         };
         // Consumo total del vector en todos los servicios
-        let total_use =
-            veclistsum(&used.iter().map(|&v| v.values.as_slice()).collect::<Vec<_>>());
+        let total_use = veclistsum(
+            &used
+                .iter()
+                .map(|&v| v.values.as_slice())
+                .collect::<Vec<_>>(),
+        );
 
         // Usos no compensados con la producción existente
         let unbalanced_use = if produced.is_empty() {
             total_use
         } else {
-            let avail_prod =
-                veclistsum(&produced.iter().map(|&v| v.values.as_slice()).collect::<Vec<_>>());
+            let avail_prod = veclistsum(
+                &produced
+                    .iter()
+                    .map(|&v| v.values.as_slice())
+                    .collect::<Vec<_>>(),
+            );
             vecvecdif(&total_use, &avail_prod)
                 .iter()
                 .map(|&v| if v > 0.0 { v } else { 0.0 })
