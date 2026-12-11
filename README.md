@@ -34,6 +34,8 @@ Produce los siguientes resultados por pantalla:
     Area_ref = 200.00 [m2]
     k_exp = 0.00
     C_ep [kWh/m2.an]: ren = 24.6, nren = 18.9, tot = 43.5, RER = 0.57
+    RER_onst = 0.47
+    RER_nrb = 0.47
     E_CO2 [kg_CO2e/m2.an]: 3.20
 
     ** Energía final (todos los vectores) [kWh/m2.an]:
@@ -50,7 +52,7 @@ Produce los siguientes resultados por pantalla:
 
 ```
 
-Donde se puede apreciar el resultado del cálculo del consumo de energía primaria renovable (C_ep_ren), no renovable (C_ep_nren), total (C_ep_tot), la fracción renovable de energía primaria (RER) y las emisiones de CO2 (E_CO2).
+Donde se puede apreciar el resultado del cálculo del consumo de energía primaria renovable (C_ep_ren), no renovable (C_ep_nren), total (C_ep_tot), la fracción renovable de energía primaria (RER), la fracción renovable de energía primaria de origen onsite (RER_onst, incluye la producción eléctrica in situ y de cogeneración), la fracción renovable de energía primaria del perímetro próximo (RER_nrb) y las emisiones de CO2 (E_CO2).
 
 ## Hipótesis de cálculo
 

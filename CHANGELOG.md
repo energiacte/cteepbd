@@ -15,6 +15,13 @@ Este proyecto sigue, además, el [Versionado semántico](https://semver.org/spec
 
 ## Unreleased
 
+### Novedades
+
+- Calcula la fracción renovable de los perímetros onsite y próximo (RER_onst y RER_nrb) y los
+  muestra en la salida de texto plano. La electricidad entregada por generación in situ y de
+  cogeneración se considera onsite, y los recursos renovables de la electricidad exportada se
+  descuentan del perímetro próximo según el factor de exportación k_exp.
+
 ### Correcciones
 
 - Pondera los factores de paso de la energía exportada según la cuota de exportación de cada origen

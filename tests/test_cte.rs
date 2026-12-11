@@ -1175,3 +1175,129 @@ ELECTRICIDAD,PRODUCCION,INSITU,NDEF,140"
         el.we_exported_an_A
     ));
 }
+
+// Tests para la fracción renovable de los perímetros onsite y próximo (RER_onst, RER_nrb)
+
+/// Electricidad fotovoltaica in situ: entra en el perímetro onsite y en el próximo
+///
+/// Consumo EPB 100, producción in situ 140 (se exportan 40).
+/// La energía entregada in situ es 100 kWh con factor de paso (1.0, 0.0, 0.0).
+/// La energía exportada del paso A es 40 kWh con factor de paso (1.0, 0.0, 0.0).
+///
+/// Con k_exp = 0 (valor reglamentario) la energía renovable exportada se descuenta del
+/// perímetro próximo, que queda limitada a la realmente consumida (100).
+/// Con k_exp = 1 no se descuenta y el perímetro próximo incluye toda la producción in situ.
+#[test]
+fn cte_rer_onsite_insitu_pv() {
+    // J3: PV 140, consumo 100
+    let comps = components_from_file("test_data/ejemploJ3_basePVexcess.csv");
+    let FP: Factors = TESTFPJ.parse().unwrap();
+
+    // k_exp = 0: se descuenta la ren de la exportación
+    let bal = energy_performance(&comps, &FP, 0.0, 1.0).unwrap();
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 140.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.we_onst
+    ));
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 100.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.we_nrb
+    ));
+
+    // k_exp = 1: no se descuenta la ren de la exportación
+    let bal = energy_performance(&comps, &FP, 1.0, 1.0).unwrap();
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 140.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.we_nrb
+    ));
+}
+
+/// Cogeneración: la electricidad cogenerada se considera onsite
+///
+/// Caldera de gas y equipo de cogeneración con biocarburante (factor de paso de la
+/// electricidad cogenerada entregada: ren 0.0). La contribución onsite es nula y,
+/// con k_exp = 0, se descuentan del perímetro próximo los recursos renovables de la
+/// electricidad cogenerada exportada (47.4 kWh con factor A_RED del paso A (2.27, 0.23, 0.07)).
+#[test]
+fn cte_rer_nearby_cogen_export() {
+    let comps = components_from_file("test_data/ejemploJ8_cogenbiogasboiler.csv");
+    let FP: Factors = TESTFPJ8.parse().unwrap();
+
+    // k_exp = 0: se descuentan los recursos renovables de la electricidad exportada
+    let bal = energy_performance(&comps, &FP, 0.0, 1.0).unwrap();
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 0.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.we_onst
+    ));
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: -62.2,
+            nren: -6.3,
+            co2: -1.92,
+        },
+        bal.balance.we_nrb
+    ));
+
+    // k_exp = 1: no se descuentan y el perímetro próximo queda sin contribución renovable
+    let bal = energy_performance(&comps, &FP, 1.0, 1.0).unwrap();
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 0.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.we_nrb
+    ));
+}
+
+/// Vectores onsite (MEDIOAMBIENTE): entran en RER_onst y, por tanto, también en RER_nrb
+///
+/// La energía del MEDIOAMBIENTE está en la lista de vectores próximos (CTE_NRBY) y, además,
+/// se computa en el perímetro onsite (en devel son los vectores Carrier::ONST: EAMBIENTE
+/// y TERMOSOLAR, equivalentes a MEDIOAMBIENTE en esta rama).
+#[test]
+fn cte_rer_onsite_nearby_environment_carrier() {
+    let comps = "ELECTRICIDAD,CONSUMO,EPB,NDEF,100
+MEDIOAMBIENTE,CONSUMO,EPB,ACS,60
+MEDIOAMBIENTE,PRODUCCION,INSITU,ACS,60"
+        .parse::<Components>()
+        .unwrap()
+        .normalize();
+    let FP: Factors = TESTFPJ.parse().unwrap();
+    let bal = energy_performance(&comps, &FP, 0.0, 1.0).unwrap();
+
+    // Los 60 kWh renovables del MEDIOAMBIENTE están en el perímetro onsite
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 60.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.we_onst
+    ));
+    // ... y también en el perímetro próximo (CTE_NRBY)
+    assert!(approx_equal(
+        RenNrenCo2 {
+            ren: 60.0,
+            nren: 0.0,
+            co2: 0.0,
+        },
+        bal.balance.we_nrb
+    ));
+}

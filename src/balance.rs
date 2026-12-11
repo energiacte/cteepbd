@@ -39,6 +39,7 @@ use std::convert::TryInto;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    cte::CTE_NRBY,
     error::{EpbdError, Result},
     types::{
         CSubtype, CType, Carrier, Component, Dest, Factor, RenNrenCo2, Service, Source, Step,
@@ -93,6 +94,10 @@ pub struct BalanceTotal {
     pub we_exp_A: RenNrenCo2,
     /// Weighted exported energy for calculation step A+B
     pub we_exp: RenNrenCo2,
+    /// Weighted energy from onsite sources (incl. onsite and cogen electricity)
+    pub we_onst: RenNrenCo2,
+    /// Weighted energy from onsite and nearby sources
+    pub we_nrb: RenNrenCo2,
 }
 
 /// Calcula enficiencia energética agregando resultados por vector energético
@@ -145,7 +150,7 @@ pub fn energy_performance(
     }
 
     // Accumulate partial balance values for total balance
-    let balance: BalanceTotal = carriers
+    let mut balance: BalanceTotal = carriers
         .iter()
         .fold(BalanceTotal::default(), |mut acc, cr| {
             // E_we_an =  E_we_del_an - E_we_exp_an; // formula 2 step A
@@ -185,6 +190,11 @@ pub fn energy_performance(
     let mut B_byuse = balance.B_byuse.clone();
     B_byuse.values_mut().for_each(|v| *v *= k_area);
 
+    // Energy from onsite and nearby perimeters (excl. the grid impact of exported energy)
+    let (we_onst, we_nrb) = ren_onst_nrb(&balance_cr, k_exp);
+    balance.we_onst = we_onst;
+    balance.we_nrb = we_nrb;
+
     let balance_m2 = BalanceTotal {
         used_EPB_byuse,
         A: k_area * balance.A,
@@ -194,6 +204,8 @@ pub fn energy_performance(
         we_del: k_area * balance.we_del,
         we_exp_A: k_area * balance.we_exp_A,
         we_exp: k_area * balance.we_exp,
+        we_onst: k_area * balance.we_onst,
+        we_nrb: k_area * balance.we_nrb,
     };
 
     // Global data and results
@@ -207,6 +219,61 @@ pub fn energy_performance(
         balance_m2,
         misc: None,
     })
+}
+
+/// Energía renovable usada (servicios EPB) de origen onsite y del perímetro próximo
+/// Renewable energy used (EPB services) from onsite and nearby sources
+///
+/// This excludes the impact on the grid of the exported energy.
+/// Cogen generation is considered onsite (and its renewable contribution depends on the step A factor)
+///
+/// Returns the (onsite, nearby) weighted energy contributions.
+fn ren_onst_nrb(
+    balance_cr: &HashMap<Carrier, BalanceForCarrier>,
+    k_exp: f32,
+) -> (RenNrenCo2, RenNrenCo2) {
+    // 1. Renewable energy from all onsite carriers (EAMBIENTE / MEDIOAMBIENTE)
+    let ren_onst_cr: RenNrenCo2 = balance_cr
+        .iter()
+        .map(|(carrier, bal)| {
+            if *carrier == Carrier::MEDIOAMBIENTE {
+                bal.we_an
+            } else {
+                RenNrenCo2::default()
+            }
+        })
+        .fold(RenNrenCo2::default(), |acc, we| acc + we);
+    // 2. Renewable energy from all nearby carriers (excluding electricity)
+    let ren_nrb_cr: RenNrenCo2 = balance_cr
+        .iter()
+        .map(|(carrier, bal)| {
+            if CTE_NRBY.contains(carrier) {
+                bal.we_an
+            } else {
+                RenNrenCo2::default()
+            }
+        })
+        .fold(RenNrenCo2::default(), |acc, we| acc + we);
+    // 3. Renewable energy from onsite produced electricity (incl. cogen)
+    // This is the ren contribution of the electricity delivered by onsite generation,
+    // that doesn't come from the grid
+    let ren_el_onst = balance_cr
+        .get(&Carrier::ELECTRICIDAD)
+        .map(|cr| cr.we_delivered_prod_an)
+        .unwrap_or_default();
+    // 4. Renewable resources used for exported electricity (step A)
+    // These have to be substracted depending on k_exp value
+    let ren_el_exp_a = balance_cr
+        .get(&Carrier::ELECTRICIDAD)
+        .map(|cr| cr.we_exported_an_A)
+        .unwrap_or_default();
+    // 5. Add all contributions
+    (
+        // Onsite
+        ren_onst_cr + ren_el_onst,
+        // Nearby
+        ren_nrb_cr + ren_el_onst - ((1.0 - k_exp) * ren_el_exp_a),
+    )
 }
 
 // Energy balance by carrier

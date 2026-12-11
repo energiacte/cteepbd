@@ -538,6 +538,16 @@ pub fn balance_to_plain(balance: &Balance) -> String {
     let RenNrenCo2 { ren, nren, co2 } = balance_m2.B;
     let tot = balance_m2.B.tot();
     let rer = balance_m2.B.rer();
+    let rer_onst = if tot > 0.0 {
+        balance_m2.we_onst.ren / tot
+    } else {
+        0.0
+    };
+    let rer_nrb = if tot > 0.0 {
+        balance_m2.we_nrb.ren / tot
+    } else {
+        0.0
+    };
 
     // Final
     let mut use_byuse = balance_m2
@@ -564,6 +574,8 @@ pub fn balance_to_plain(balance: &Balance) -> String {
         "Area_ref = {:.2} [m2]
 k_exp = {:.2}
 C_ep [kWh/m2.an]: ren = {:.1}, nren = {:.1}, tot = {:.1}, RER = {:.2}
+RER_onst = {:.2}
+RER_nrb = {:.2}
 E_CO2 [kg_CO2e/m2.an]: {:.2}
 
 ** Energía final (todos los vectores) [kWh/m2.an]:
@@ -578,6 +590,8 @@ E_CO2 [kg_CO2e/m2.an]: {:.2}
         nren,
         tot,
         rer,
+        rer_onst,
+        rer_nrb,
         co2,
         use_byuse.join("\n"),
         b_byuse.join("\n")
