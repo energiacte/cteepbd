@@ -1,278 +1,8 @@
-#[test]
-fn ejemplo_j1_loc() {
-    // Factores de paso por defecto: tabla oficial de noviembre de 2026
-    assert_cli::Assert::main_binary()
-        .with_args(&["-c", "test_data/ejemploJ1_base.csv", "-l", "PENINSULA"])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 117.0, nren = 8.0, tot = 125.0, RER = 0.94")
-        .unwrap();
-}
+use assert_cmd::Command;
+use predicates::prelude::*;
 
-#[test]
-fn ejemplo_j1_loc_rite2014() {
-    // Ejemplo J1 con factores del RITE (2014), seleccionados con --fp_version RITE2014
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ1_base.csv",
-            "-l",
-            "PENINSULA",
-            "--fp_version",
-            "RITE2014",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 41.4, nren = 195.4, tot = 236.8, RER = 0.17")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j1() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ1_base.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 50.0, nren = 200.0, tot = 250.0, RER = 0.20")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j2() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ2_basePV.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 75.0, nren = 100.0, tot = 175.0, RER = 0.43")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j3() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ3_basePVexcess.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 100.0, nren = 0.0, tot = 100.0, RER = 1.00")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j5() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ5_gasPV.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 20.0, nren = 209.0, tot = 229.0, RER = 0.09")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j6() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ6_HPPV.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 180.5, nren = 38.0, tot = 218.5, RER = 0.83")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j7() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ7_cogenfuelgasboiler.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = -27.4, nren = 283.8, tot = 256.4, RER = -0.11")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j8() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ8_cogenbiogasboiler.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 146.4, nren = 125.8, tot = 272.2, RER = 0.54")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_j9() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/ejemploJ9_electr.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 1009.5, nren = 842.0, tot = 1851.5, RER = 0.55")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_testcarriers() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/cte_test_carriers.csv",
-            "-f",
-            "test_data/factores_paso_test.csv",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 25.4, nren = 19.4, tot = 44.8, RER = 0.57")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_testcarriers_loc() {
-    assert_cli::Assert::main_binary()
-        .with_args(&["-c", "test_data/cte_test_carriers.csv", "-l", "PENINSULA"])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 31.9, nren = 0.8, tot = 32.7, RER = 0.98")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_testcarriers_loc_nearby() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/cte_test_carriers.csv",
-            "-l",
-            "PENINSULA",
-            "--acs_nearby",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 9.2, nren = 2.5, tot = 11.7, RER = 0.79")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_acs_demanda_ren_con_nepb() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/acs_demanda_ren_con_nepb.csv",
-            "-l",
-            "PENINSULA",
-            "--demanda_anual_acs",
-            "1823.8",
-        ])
-        .stdout()
-        .contains("Porcentaje renovable de la demanda de ACS (perímetro próximo): 77.3 [%]")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_acs_demanda_ren_con_nepb_con_exclusion_aux() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/acs_demanda_ren_con_exclusion_auxiliares.csv",
-            "-l",
-            "PENINSULA",
-            "--demanda_anual_acs",
-            "4549.0",
-        ])
-        .stdout()
-        .contains("Porcentaje renovable de la demanda de ACS (perímetro próximo): 83.3 [%]")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_acs_demanda_ren_con_nepb_con_exclusion_aux_meta() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/acs_demanda_ren_con_exclusion_auxiliares.csv",
-            "-l",
-            "PENINSULA",
-            "--fp_version",
-            "RITE2014",
-        ])
-        .stdout()
-        .contains("Porcentaje renovable de la demanda de ACS (perímetro próximo): 96.7 [%]")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_pvbdc_fp_peninsula() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/extra/ejemplo3PVBdC.csv",
-            "-f",
-            "test_data/factores_paso_PENINSULA_20140203.csv",
-            "-k",
-            "1.0",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 178.9, nren = 37.1, tot = 216.0, RER = 0.83")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_pvbdc_fp_peninsula_pef0onsite() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/extra/ejemplo3PVBdC.csv",
-            "-f",
-            "test_data/factores_paso_PENINSULA_20140203_pef0onsite.csv",
-            "-k",
-            "1.0",
-        ])
-        .stdout()
-        .contains("C_ep [kWh/m2.an]: ren = 7.9, nren = 37.1, tot = 45.0, RER = 0.17")
-        .unwrap();
-}
-
-#[test]
-fn ejemplo_salida_xml30() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/extra/ejemplo3PVBdC.csv",
-            "-f",
-            "test_data/factores_paso_PENINSULA_20140203_pef0onsite.csv",
-            "-k",
-            "1.0",
-            "--xml",
-            "/dev/null",
-            "-vvvv", // Con verbosity >0 se imprime el XML
-            "--xml_version",
-            "3.0"
-        ])
-        .stdout()
-        .contains("<DatosBalance>    
+/// Salida XML v3.0 esperada para el ejemplo 3PVBdC con factores `pef0onsite`
+const XML30: &str = r#"<DatosBalance>    
     <kexp>1.00</kexp>
     <AreaRef>1.00</AreaRef><!-- área de referencia [m2] -->
     <FactoresPaso>
@@ -360,28 +90,10 @@ fn ejemplo_salida_xml30() {
         <tot>45.0</tot>
         <nren>37.1</nren>
     </Epm2>
-</ResultadosBalance>")
-        .unwrap();
-}
+</ResultadosBalance>"#;
 
-#[test]
-fn ejemplo_salida_xml21() {
-    assert_cli::Assert::main_binary()
-        .with_args(&[
-            "-c",
-            "test_data/extra/ejemplo3PVBdC.csv",
-            "-f",
-            "test_data/factores_paso_PENINSULA_20140203_pef0onsite.csv",
-            "-k",
-            "1.0",
-            "--xml",
-            "/dev/null",
-            "-vvvv", // Con verbosity >0 se imprime el XML
-            "--xml_version",
-            "2.1"
-        ])
-        .stdout()
-        .contains("<BalanceEPB>
+/// Salida XML v2.1 esperada para el ejemplo 3PVBdC con factores `pef0onsite`
+const XML21: &str = r#"<BalanceEPB>
     <FactoresDePaso>
         <Metadatos>
             <Metadato><Clave>CTE_FUENTE</Clave><Valor>RITE2014</Valor></Metadato>
@@ -465,6 +177,556 @@ fn ejemplo_salida_xml21() {
         <tot>45.0</tot>
         <nren>37.1</nren>
     </Epm2>
-</BalanceEPB>")
-        .unwrap();
+</BalanceEPB>"#;
+
+/// Ejecuta cteepbd con `args` y comprueba que stdout contiene `needle` y que sale con éxito
+fn run_ok(args: &[&str], needle: &str) {
+    Command::cargo_bin("cteepbd")
+        .unwrap()
+        .args(args)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(needle.to_string()));
+}
+
+/// Ejecuta cteepbd con `args` y comprueba el código de salida y el texto de stderr.
+///
+/// `code` usa los códigos de `exitcode`: 1 (USAGE, errores de clap), 65 (DATAERR,
+/// datos inválidos) y 74 (IOERR, archivos ilegibles).
+fn run_err(args: &[&str], code: i32, needle: &str) {
+    Command::cargo_bin("cteepbd")
+        .unwrap()
+        .args(args)
+        .assert()
+        .code(code)
+        .stderr(predicate::str::contains(needle.to_string()));
+}
+
+// Factores de paso por defecto: tabla oficial de noviembre de 2026
+#[test]
+fn ejemplo_j1_loc() {
+    run_ok(
+        &["-c", "test_data/ejemploJ1_base.csv", "-l", "PENINSULA"],
+        "C_ep [kWh/m2.an]: ren = 117.0, nren = 8.0, tot = 125.0, RER = 0.94",
+    );
+}
+
+// Ejemplo J1 con factores del RITE (2014), seleccionados con --fp_version RITE2014
+#[test]
+fn ejemplo_j1_loc_rite2014() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "--fp_version",
+            "RITE2014",
+        ],
+        "C_ep [kWh/m2.an]: ren = 41.4, nren = 195.4, tot = 236.8, RER = 0.17",
+    );
+}
+
+#[test]
+fn ejemplo_j1() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 50.0, nren = 200.0, tot = 250.0, RER = 0.20",
+    );
+}
+
+#[test]
+fn ejemplo_j2() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ2_basePV.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 75.0, nren = 100.0, tot = 175.0, RER = 0.43",
+    );
+}
+
+#[test]
+fn ejemplo_j3() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ3_basePVexcess.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 100.0, nren = 0.0, tot = 100.0, RER = 1.00",
+    );
+}
+
+#[test]
+fn ejemplo_j5() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ5_gasPV.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 20.0, nren = 209.0, tot = 229.0, RER = 0.09",
+    );
+}
+
+#[test]
+fn ejemplo_j6() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ6_HPPV.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 180.5, nren = 38.0, tot = 218.5, RER = 0.83",
+    );
+}
+
+#[test]
+fn ejemplo_j7() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ7_cogenfuelgasboiler.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = -27.4, nren = 283.8, tot = 256.4, RER = -0.11",
+    );
+}
+
+#[test]
+fn ejemplo_j8() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ8_cogenbiogasboiler.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 146.4, nren = 125.8, tot = 272.2, RER = 0.54",
+    );
+}
+
+#[test]
+fn ejemplo_j9() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ9_electr.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 1009.5, nren = 842.0, tot = 1851.5, RER = 0.55",
+    );
+}
+
+#[test]
+fn ejemplo_testcarriers() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/cte_test_carriers.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+        ],
+        "C_ep [kWh/m2.an]: ren = 25.4, nren = 19.4, tot = 44.8, RER = 0.57",
+    );
+}
+
+#[test]
+fn ejemplo_testcarriers_loc() {
+    run_ok(
+        &["-c", "test_data/cte_test_carriers.csv", "-l", "PENINSULA"],
+        "C_ep [kWh/m2.an]: ren = 31.9, nren = 0.8, tot = 32.7, RER = 0.98",
+    );
+}
+
+#[test]
+fn ejemplo_testcarriers_loc_nearby() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/cte_test_carriers.csv",
+            "-l",
+            "PENINSULA",
+            "--acs_nearby",
+        ],
+        "C_ep [kWh/m2.an]: ren = 9.2, nren = 2.5, tot = 11.7, RER = 0.79",
+    );
+}
+
+#[test]
+fn ejemplo_acs_demanda_ren_con_nepb() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/acs_demanda_ren_con_nepb.csv",
+            "-l",
+            "PENINSULA",
+            "--demanda_anual_acs",
+            "1823.8",
+        ],
+        "Porcentaje renovable de la demanda de ACS (perímetro próximo): 77.3 [%]",
+    );
+}
+
+#[test]
+fn ejemplo_acs_demanda_ren_con_nepb_con_exclusion_aux() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/acs_demanda_ren_con_exclusion_auxiliares.csv",
+            "-l",
+            "PENINSULA",
+            "--demanda_anual_acs",
+            "4549.0",
+        ],
+        "Porcentaje renovable de la demanda de ACS (perímetro próximo): 83.3 [%]",
+    );
+}
+
+#[test]
+fn ejemplo_acs_demanda_ren_con_nepb_con_exclusion_aux_meta() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/acs_demanda_ren_con_exclusion_auxiliares.csv",
+            "-l",
+            "PENINSULA",
+            "--fp_version",
+            "RITE2014",
+        ],
+        "Porcentaje renovable de la demanda de ACS (perímetro próximo): 96.7 [%]",
+    );
+}
+
+#[test]
+fn ejemplo_pvbdc_fp_peninsula() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/extra/ejemplo3PVBdC.csv",
+            "-f",
+            "test_data/factores_paso_PENINSULA_20140203.csv",
+            "-k",
+            "1.0",
+        ],
+        "C_ep [kWh/m2.an]: ren = 178.9, nren = 37.1, tot = 216.0, RER = 0.83",
+    );
+}
+
+#[test]
+fn ejemplo_pvbdc_fp_peninsula_pef0onsite() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/extra/ejemplo3PVBdC.csv",
+            "-f",
+            "test_data/factores_paso_PENINSULA_20140203_pef0onsite.csv",
+            "-k",
+            "1.0",
+        ],
+        "C_ep [kWh/m2.an]: ren = 7.9, nren = 37.1, tot = 45.0, RER = 0.17",
+    );
+}
+
+#[test]
+fn ejemplo_salida_xml30() {
+    // Salida XML completa generada con -vvvv (verbosity > 0 imprime el XML)
+    Command::cargo_bin("cteepbd")
+        .unwrap()
+        .args([
+            "-c",
+            "test_data/extra/ejemplo3PVBdC.csv",
+            "-f",
+            "test_data/factores_paso_PENINSULA_20140203_pef0onsite.csv",
+            "-k",
+            "1.0",
+            "--xml",
+            "/dev/null",
+            "-vvvv",
+            "--xml_version",
+            "3.0",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(XML30.to_string()));
+}
+
+#[test]
+fn ejemplo_salida_xml21() {
+    // Salida XML completa generada con -vvvv (verbosity > 0 imprime el XML)
+    Command::cargo_bin("cteepbd")
+        .unwrap()
+        .args([
+            "-c",
+            "test_data/extra/ejemplo3PVBdC.csv",
+            "-f",
+            "test_data/factores_paso_PENINSULA_20140203_pef0onsite.csv",
+            "-k",
+            "1.0",
+            "--xml",
+            "/dev/null",
+            "-vvvv",
+            "--xml_version",
+            "2.1",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(XML21.to_string()));
+}
+
+// === Casos de error en la interfaz de línea de comandos ===
+//
+// Cubren las restricciones de argumentos (`required_unless_one`, `conflicts_with_all`,
+// `number_of_values`, `possible_values`) y la validación de valores, que son las que
+// cambian de semántica al migrar de clap 2 a clap 4.
+
+/// Sin componentes ni factores de paso: faltan los argumentos obligatorios
+#[test]
+fn error_sin_argumentos_obligatorios() {
+    run_err(&[], 1, "The following required arguments were not provided");
+}
+
+/// `-f` y `-l` son mutuamente excluyentes
+#[test]
+fn error_archivo_factores_con_localizacion() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+            "-l",
+            "PENINSULA",
+        ],
+        1,
+        "cannot be used with",
+    );
+}
+
+/// `-f` con `--red1` **no** es un conflicto efectivo: `conflicts_with_all(&["cogen", "red1", "red2"])`
+/// usa nombres que no coinciden con los `id` de los argumentos (`CTE_COGEN`, `CTE_RED1`, `CTE_RED2`),
+/// de modo que clap 2 no detecta el conflicto y `--red1` se ignora en favor del archivo de factores.
+/// El test fija el comportamiento actual; al migrar a clap 4 hay que corregir los identificadores
+/// y entonces este caso debe pasar a `run_err`.
+#[test]
+fn archivo_factores_con_red1_no_es_conflicto() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-f",
+            "test_data/factores_paso_test.csv",
+            "--red1",
+            "1",
+            "2",
+            "3",
+        ],
+        "Factores de paso (archivo): test_data/factores_paso_test.csv",
+    );
+}
+
+/// Localización no reconocida
+#[test]
+fn error_localizacion_invalida() {
+    run_err(
+        &["-c", "test_data/ejemploJ1_base.csv", "-l", "BADAJOZ"],
+        1,
+        "isn't a valid value for",
+    );
+}
+
+/// `--red1` exige exactamente tres valores
+#[test]
+fn error_factor_de_paso_incompleto() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "--red1",
+            "1",
+            "2",
+        ],
+        1,
+        "requires 3 values, but 2 were provided",
+    );
+}
+
+/// `--json_output` y `--licencia` son mutuamente excluyentes
+#[test]
+fn error_json_output_con_licencia() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "-J",
+            "-L",
+        ],
+        1,
+        "cannot be used with",
+    );
+}
+
+/// Archivo de componentes inexistente
+#[test]
+fn error_archivo_de_componentes_inexistente() {
+    run_err(
+        &["-c", "test_data/noexiste.csv", "-l", "PENINSULA"],
+        74,
+        "lectura incorrecta del archivo",
+    );
+}
+
+/// `k_exp` con formato numérico incorrecto
+#[test]
+fn error_kexp_no_numeric() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "-k",
+            "abc",
+        ],
+        65,
+        "factor de exportación k_exp incorrecto",
+    );
+}
+
+/// `k_exp` fuera del rango [0.00 - 1.00]
+#[test]
+fn error_kexp_fuera_de_rango() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "-k",
+            "2.0",
+        ],
+        65,
+        "factor de exportación k_exp fuera de rango",
+    );
+}
+
+/// Área de referencia nula
+#[test]
+fn error_arearef_nula() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "-a",
+            "0",
+        ],
+        65,
+        "área de referencia A_ref fuera de rango",
+    );
+}
+
+/// Área de referencia negativa (con `=` para que clap no la tome por una opción)
+#[test]
+fn error_arearef_negativa() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "-a=-5",
+        ],
+        65,
+        "área de referencia A_ref fuera de rango",
+    );
+}
+
+/// Demanda anual de ACS con formato numérico incorrecto
+#[test]
+fn error_demanda_acs_no_numerica() {
+    run_err(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "--demanda_anual_acs",
+            "abc",
+        ],
+        65,
+        "demanda anual de ACS con formato incorrecto",
+    );
+}
+
+/// `-f` sin componentes: genera los factores de paso pero no calcula el balance
+#[test]
+fn factores_sin_componentes_no_calcula_balance() {
+    run_ok(
+        &["-f", "test_data/factores_paso_test.csv"],
+        "No se han definido datos suficientes para calcular el balance energético",
+    );
+}
+
+/// `--json_output` emite solo JSON por stdout, sin las líneas informativas
+#[test]
+fn json_output_supime_salida_informativa() {
+    Command::cargo_bin("cteepbd")
+        .unwrap()
+        .args([
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "-J",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("** Datos de entrada").not());
+}
+
+/// `--licencia` muestra la licencia MIT, pero exige los argumentos obligatorios
+///
+/// `required_unless_one` se evalúa antes de procesar `--licencia` en `main`, de modo que
+/// `-L` a secas termina con error de uso. El test fija el comportamiento actual.
+#[test]
+fn licencia_exige_argumentos_obligatorios() {
+    run_err(
+        &["-L"],
+        1,
+        "The following required arguments were not provided",
+    );
+}
+
+/// `--licencia` funciona si se le acompañan los argumentos obligatorios
+#[test]
+fn licencia_muestra_texto() {
+    run_ok(
+        &[
+            "-c",
+            "test_data/ejemploJ1_base.csv",
+            "-l",
+            "PENINSULA",
+            "-L",
+        ],
+        "Permission is hereby granted, free of charge",
+    );
 }
