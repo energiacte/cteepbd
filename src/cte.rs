@@ -39,8 +39,8 @@ Utilidades para el manejo de balances energéticos para el CTE:
     - balance_to_XML
 */
 
-use once_cell::sync::Lazy;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use crate::{
     error::EpbdError,
@@ -120,7 +120,7 @@ pub const CTE_USERWF_OLD: UserWF<RenNrenCo2> = UserWF {
 /// Estos factores son los usados en:
 /// - DB-HE 2013
 /// - DB-HE 2018
-pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(|| {
+pub static CTE_LOCWF_RITE2014: LazyLock<HashMap<&'static str, Factors>> = LazyLock::new(|| {
     use Carrier::*;
     use Dest::*;
     use Source::*;
@@ -237,7 +237,7 @@ pub static CTE_LOCWF_RITE2014: Lazy<HashMap<&'static str, Factors>> = Lazy::new(
 /// - No hay vector biogás en esta versión; se documenta aquí por completitud
 /// - La tabla es de valores nacionales: los factores de electricidad de red son
 ///   iguales para todas las localizaciones
-pub static CTE_LOCWF_2026: Lazy<HashMap<&'static str, Factors>> = Lazy::new(|| {
+pub static CTE_LOCWF_2026: LazyLock<HashMap<&'static str, Factors>> = LazyLock::new(|| {
     use Carrier::*;
     use Dest::*;
     use Source::*;
