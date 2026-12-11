@@ -437,14 +437,14 @@ fn balance_for_carrier(
 
     // Annually produced on-site energy from generator i (origin i)
     let mut E_pr_cr_i_an = HashMap::<CSubtype, f32>::new();
-    for gen in &pr_generators {
-        E_pr_cr_i_an.insert(*gen, vecsum(&E_pr_cr_i_t[gen]));
+    for g in &pr_generators {
+        E_pr_cr_i_an.insert(*g, vecsum(&E_pr_cr_i_t[g]));
     }
 
     // * Energy produced on-site and inside the assessment boundary (formula 30)
     let mut E_pr_cr_t = vec![0.0; num_steps];
-    for gen in &pr_generators {
-        E_pr_cr_t = vecvecsum(&E_pr_cr_t, &E_pr_cr_i_t[gen])
+    for g in &pr_generators {
+        E_pr_cr_t = vecvecsum(&E_pr_cr_t, &E_pr_cr_i_t[g])
     }
     let E_pr_cr_an = vecsum(&E_pr_cr_t);
 
@@ -488,34 +488,34 @@ fn balance_for_carrier(
     // FIXME: ¿El factor de reparto debería hacerse para cada componente de ese tipo y no agrupado por tipo
     // FIXME: aunque la agrupación por tipo sea útil para ver orígenes?
     let mut f_pr_cr_i = HashMap::<CSubtype, f32>::new();
-    for gen in &pr_generators {
+    for g in &pr_generators {
         let f = if E_pr_cr_an > 1e-3 {
-            E_pr_cr_i_an[gen] / E_pr_cr_an
+            E_pr_cr_i_an[g] / E_pr_cr_an
         } else {
             0.0
         };
-        f_pr_cr_i.insert(*gen, f);
+        f_pr_cr_i.insert(*g, f);
     }
 
     // * Produced energy with origin from generator i and used for EPB services (formula 15)
     let mut E_pr_cr_i_used_EPus_t = HashMap::<CSubtype, Vec<f32>>::new();
-    for gen in &pr_generators {
-        E_pr_cr_i_used_EPus_t.insert(*gen, veckmul(&E_pr_cr_used_EPus_t, f_pr_cr_i[gen]));
+    for g in &pr_generators {
+        E_pr_cr_i_used_EPus_t.insert(*g, veckmul(&E_pr_cr_used_EPus_t, f_pr_cr_i[g]));
     }
 
     // * Exported energy from generator i (origin i) (formula 16)
     let mut E_exp_cr_i_t = HashMap::<CSubtype, Vec<f32>>::new();
-    for gen in &pr_generators {
+    for g in &pr_generators {
         E_exp_cr_i_t.insert(
-            *gen,
-            vecvecdif(&E_pr_cr_i_t[gen], &E_pr_cr_i_used_EPus_t[gen]),
+            *g,
+            vecvecdif(&E_pr_cr_i_t[g], &E_pr_cr_i_used_EPus_t[g]),
         );
     }
 
     // * Annually exported energy from generator i (origin i)
     let mut E_exp_cr_i_an = HashMap::<CSubtype, f32>::new();
-    for gen in &pr_generators {
-        E_exp_cr_i_an.insert(*gen, vecsum(&E_exp_cr_i_t[gen]));
+    for g in &pr_generators {
+        E_exp_cr_i_an.insert(*g, vecsum(&E_exp_cr_i_t[g]));
     }
 
     // -------- Weighted delivered and exported energy (11.6.2.1, 11.6.2.2, 11.6.2.3 + eq 2, 3)
@@ -587,9 +587,9 @@ fn balance_for_carrier(
         } else {
             exp_generators.iter().try_fold(
                 RenNrenCo2::default(),
-                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
-                    let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_NEPB, Step::A)?;
-                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                |acc: RenNrenCo2, &g| -> Result<RenNrenCo2> {
+                    let fp = fp_find(carrier, fp_cr, (*g).try_into()?, Dest::A_NEPB, Step::A)?;
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[g] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpA_nEPus_i[gen] * f_pr_cr_i[gen]
         };
@@ -601,9 +601,9 @@ fn balance_for_carrier(
         } else {
             exp_generators.iter().try_fold(
                 RenNrenCo2::default(),
-                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
-                    let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_RED, Step::A)?;
-                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                |acc: RenNrenCo2, &g| -> Result<RenNrenCo2> {
+                    let fp = fp_find(carrier, fp_cr, (*g).try_into()?, Dest::A_RED, Step::A)?;
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[g] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpA_grid_i[gen] * f_pr_cr_i[gen];
         };
@@ -621,9 +621,9 @@ fn balance_for_carrier(
         } else {
             exp_generators.iter().try_fold(
                 RenNrenCo2::default(),
-                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
-                    let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_NEPB, Step::B)?;
-                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                |acc: RenNrenCo2, &g| -> Result<RenNrenCo2> {
+                    let fp = fp_find(carrier, fp_cr, (*g).try_into()?, Dest::A_NEPB, Step::B)?;
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[g] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpB_nEPus_i[gen] * f_pr_cr_i[gen]
         };
@@ -635,9 +635,9 @@ fn balance_for_carrier(
         } else {
             exp_generators.iter().try_fold(
                 RenNrenCo2::default(),
-                |acc: RenNrenCo2, &gen| -> Result<RenNrenCo2> {
-                    let fp = fp_find(carrier, fp_cr, (*gen).try_into()?, Dest::A_RED, Step::B)?;
-                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[gen] / E_exp_cr_an)))
+                |acc: RenNrenCo2, &g| -> Result<RenNrenCo2> {
+                    let fp = fp_find(carrier, fp_cr, (*g).try_into()?, Dest::A_RED, Step::B)?;
+                    Ok(acc + (fp.factors() * (E_exp_cr_i_an[g] / E_exp_cr_an)))
                 },
             )? // sum all i (non grid sources): fpB_grid_i[gen] * f_pr_cr_i[gen];
         };
@@ -694,7 +694,7 @@ fn balance_for_carrier(
     // Annually produced energy used in EPB uses by generator
     let E_pr_cr_i_used_EPus_an: HashMap<CSubtype, f32> = E_pr_cr_i_used_EPus_t
         .iter()
-        .map(|(gen, values)| (*gen, vecsum(values)))
+        .map(|(g, values)| (*g, vecsum(values)))
         .collect();
 
     Ok(BalanceForCarrier {
