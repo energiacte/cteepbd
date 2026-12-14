@@ -178,8 +178,8 @@ para su aplicación al CTE DB-HE (procedimiento EN ISO 52000-1) y formatos de da
 \begin{center} \footnotesize
 
 \fbox{\parbox{.75\textwidth}{
-\textbf{\copyright ~ 2018-2025 Ministerio de Fomento}\\
-\textbf{\phantom{\copyright ~ 2018-2025 }Instituto de Ciencias de la Construcción Eduardo Torroja (IETcc-CSIC)}\\[5pt]
+\textbf{\copyright ~ 2018-2026 Ministerio de Fomento}\\
+\textbf{\phantom{\copyright ~ 2018-2026 }Instituto de Ciencias de la Construcción Eduardo Torroja (IETcc-CSIC)}\\[5pt]
 \textbf{Autores}:\\[5pt]
 \-\qquad Grupo de Energética Edificatoria de la Unidad de Calidad en la Construcción (IETcc-CSIC):\\
 \-\qquad Rafael Villar Burke \href{mailto:pachi@ietcc.csic.es}{<pachi@ietcc.csic.es>}\\
@@ -323,6 +323,10 @@ El ejemplo \texttt{-{}-red1 0 1.3 0.3} indica que los factores de paso renovable
 \textbf{\texttt{-{}-demanda\_anual\_acs <DEM\_ACS>}}
 
 Este argumento indica la demanda total anual para el servicio de agua caliente sanitaria (ACS), en  $kWh$, usado para calcular el porcentaje de la demanda de ACS de origen renovable en el perímetro próximo. Permite el cálculo del indicador de la sección 4 del DB-HE. Este cálculo puede realizarse solo en aquellos casos en los que no se utiliza para producir ACS electricidad procedente de cogeneración. En el caso de usar biomasa y esta no se combina únicamente con otros consumos de energía ambiente o de red de distrito, puede ser necesario definir el porcentaje de la demanda satisfecha por los sistemas que consumen biomasa usando los metadatos \texttt{CTE\_DEMANDA\_ACS\_PCT\_BIOMASA} y/o \texttt{CTE\_DEMANDA\_ACS\_PCT\_BIOMASADENSIFICADA}.
+
+\textbf{\texttt{-{}-fp\_version <FP\_VERSION>}}
+
+Este argumento selecciona la tabla de factores de paso usada por defecto, bien \texttt{CEEE2026}, para los valores oficiales definidos en el documento reconocido de la certificación energética de los edificios de novimebre de 2026 o \texttt{RITE2014}, para los definidos en el documento reconocido del RITE de 20/07/2014.
 
 \subsubsection{Argumentos de salida de valores de entrada modificados}
 
@@ -1032,6 +1036,20 @@ En el caso de que se quiera obtener el fragmento XML de acuerdo a la versión 2.
 \setcounter{table}{0} % resetear contador por sección
 
 Este apéndice detalla los cambios realizados entre versiones.
+
+\subsection{v.0.26.0-pre1 (diciembre 2026)}
+
+\begin{itemize}
+\item Nuevos factores de paso según tabla 1 del Documento Reconocido de la Certificación energética de los edificios "Factores de conversíon entre energía primaria, final y emisiones" publicado en noviembre de 2026 y con entrada en vigor en 21 de febrero de 2027 (\texttt{cte::CTE\_LOCWF\_2026} y \texttt{cte::CTE\_USERWF}).
+
+Los factores del documento reconocido del RITE de 20/07/2014 se conservan en \texttt{cte::CTE\_LOCWF\_RITE2014} y  \texttt{cte::CTE\_USERWF\_OLD}, y siguen siendo seleccionables en la CLI con \texttt{--fp\_version RITE2014} (por defecto \texttt{--fp\_version CEEE2026}).
+
+\item Nuevos indicadores en balances anuales en salida JSON: \texttt{used\_nEPB\_an}, \texttt{produced\_used\_EPus\_an}, \texttt{produced\_used\_EPus\_bygen\_an}, \texttt{E\_EPus\_cr\_an}, \texttt{we\_onst}, \texttt{we\_nrb}, \texttt{RER\_onst} y \texttt{RER\_nrb}.
+\item Muestra \texttt{RER\_onst} y \texttt{RER\_nrb} en salida de consola.
+\item Los factores del paso B de la energía exportada (recursos evitados a la red) ya no se derivan de los factores de la electricidad de la red sino que se definen explícitamente en la tabla de factores de paso. Ambas tablas reglamentarias (\texttt{cte::CTE\_LOCWF\_RITE2014} y \texttt{cte::CTE\_LOCWF\_2026}) los incluyen.
+\item La compensación de energía ambiente se realiza en base al total consumido, y no por servicios.
+\item Pondera los factores de paso de la energía exportada según la cuota de exportación de cada origen respecto al total exportado y no por la fracción de la producción de cada origen que se exporta.
+\end{itemize}
 
 \subsection{v.0.25.0 (junio 2026)}
 
