@@ -6,8 +6,10 @@ TESTFP:=test_data/factores_paso_PENINSULA_20140203.csv
 TESTCARRIERS:=test_data/cte_test_carriers.csv
 PDFLATEX := $(shell which pdflatex 2> /dev/null)
 # Rutas al archivo zip, relativas al directorio de distribución "dist".
-OUTBUNDLE="../cteepbd-$(shell date +"%Y%m%d").zip"
-OUTBUNDLEBAK = "../cteepbd-$(shell date +"%Y%m%d").zip.bak"
+DATESTAMP:=$(shell date +"%Y%m%d")
+VERSION:=$(shell cargo pkgid --quiet | sed -E 's/.*[#@]//')
+OUTBUNDLE="../cteepbd_$(VERSION)_$(DATESTAMP).zip"
+OUTBUNDLEBAK = "../cteepbd_$(DATESTAMP).zip.bak"
 
 test:
 	$(info [INFO]: Ejecución de tests)
