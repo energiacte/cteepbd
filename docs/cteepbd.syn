@@ -1,0 +1,54 @@
+%YAML 1.2
+---
+name: CTEEPBD
+file_extensions:
+  - epbd
+scope: source.cteepbd
+
+contexts:
+  main:
+    # Líneas de metadatos
+    - match: '^(#)(META)\b'
+      captures:
+        1: punctuation.definition.keyword
+        2: keyword.control
+      push: metadata
+
+    # Comentarios al final de las líneas
+    - match: '#.*$'
+      scope: comment.line.number-sign
+
+    # Vectores energéticos
+    - match: '\b(ELECTRICIDAD|BIOCARBURANTE|BIOMASA|BIOMASADENSIFICADA|CARBON|GASNATURAL|GASOLEO|GLP|MEDIOAMBIENTE|RED1|RED2)\b'
+      scope: entity.name.type
+
+    # Tipo de operación
+    - match: '\b(PRODUCCION|CONSUMO|SUMINISTRO|A|B)\b'
+      scope: keyword.control
+
+    # Origen o destino
+    - match: '\b(EPB|INSITU|COGENERACION|RED|A_RED|A_NEPB|TO_GRID|TO_NEPB)\b'
+      scope: storage.modifier
+
+    # Servicios energéticos
+    - match: '\b(ACS|CAL|REF|VEN|HU|DHU|ILU|NDEF)\b'
+      scope: constant.language
+
+    # Valores numéricos
+    - match: '\b[0-9]+(?:\.[0-9]+)?\b'
+      scope: constant.numeric
+
+    # Separadores CSV
+    - match: ','
+      scope: punctuation.separator
+
+  metadata:
+    - meta_scope: meta.annotation
+    - match: '\b[A-Za-z_][A-Za-z_0-9]*(?=:)'
+      scope: entity.other.attribute-name
+    - match: ':'
+      scope: punctuation.separator.key-value
+    - match: '\b[0-9]+(?:\.[0-9]+)?\b'
+      scope: constant.numeric
+    - match: '$'
+      pop: true
